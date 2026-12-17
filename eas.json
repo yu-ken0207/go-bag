@@ -11,7 +11,7 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "<App 的 Apple ID（數字）>"
+        "ascAppId": "6848499113"
       }
     }
   }

@@ -33,6 +33,18 @@
     ],
     "locales": {
       "zh-Hant": "./locales/zh-Hant.json"
-    }
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FDFAEA"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "f720f2cd-50b7-4ab5-a625-22bec0ec6b53"
+      }
+    },
+    "owner": "kx.kken"
   }
 }
