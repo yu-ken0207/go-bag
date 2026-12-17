@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { C } from './theme';
@@ -73,21 +73,36 @@ export function DragList({ rows, renderHead, renderItem, onPress, onDelete, onDr
   );
 }
 
-/** How far a row that is not being dragged moves to make room */
-function useShift(index: number, rows: FlatRow[], dragging: SharedValue<number>, dragY: SharedValue<number>) {
-  return useAnimatedStyle(() => {
-    const d = dragging.value;
-    if (d < 0 || d === index) return { transform: [{ translateY: 0 }] };
-    const t = flatDrop(rows, d, dragY.value);
-    const k = index < d ? index : index - 1;
-    const h = rows[d].height;
-    const shift = index < d ? (k >= t ? h : 0) : k >= t ? 0 : -h;
-    return { transform: [{ translateY: withTiming(shift, { duration: 150 }) }] };
-  });
+/**
+ * One animated style per row. The dragged row follows the finger; the others slide to make room, animating only
+ * when the spot they should be in changes (restarting the animation every frame made them lag behind).
+ * When the drag ends the new order is already drawn, so every offset snaps back to 0 without animating.
+ */
+function useRowStyle(index: number, rows: FlatRow[], dragging: SharedValue<number>, dragY: SharedValue<number>) {
+  const off = useSharedValue(0);
+  useAnimatedReaction(
+    () => {
+      const d = dragging.value;
+      if (d < 0 || d === index) return 0;
+      const t = flatDrop(rows, d, dragY.value);
+      const k = index < d ? index : index - 1;
+      const h = rows[d].height;
+      return index < d ? (k >= t ? h : 0) : k >= t ? 0 : -h;
+    },
+    (target, prev) => {
+      if (target === prev) return;
+      off.value = dragging.value < 0 ? 0 : withTiming(target, { duration: 150 });
+    },
+  );
+  return useAnimatedStyle(() =>
+    dragging.value === index
+      ? { transform: [{ translateY: dragY.value }, { scale: 1.03 }], zIndex: 10, shadowOpacity: 0.18, elevation: 6 }
+      : { transform: [{ translateY: off.value }, { scale: 1 }], zIndex: 0, shadowOpacity: 0, elevation: 0 },
+  );
 }
 
 function Shifted({ index, rows, dragging, dragY, children }: { index: number; rows: FlatRow[]; dragging: SharedValue<number>; dragY: SharedValue<number>; children: ReactNode }) {
-  const style = useShift(index, rows, dragging, dragY);
+  const style = useRowStyle(index, rows, dragging, dragY);
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
@@ -117,7 +132,7 @@ function ItemRow({
   const tx = useSharedValue(0);
   const start = useSharedValue(0);
   const buzz = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-  const shift = useShift(index, rows, dragging, dragY);
+  const style = useRowStyle(index, rows, dragging, dragY);
 
   const drag = Gesture.Pan()
     .activateAfterLongPress(350)
@@ -157,11 +172,6 @@ function ItemRow({
 
   const gesture = Gesture.Race(drag, swipe, tap);
 
-  const lifted = useAnimatedStyle(() =>
-    dragging.value === index
-      ? { transform: [{ translateY: dragY.value }, { scale: 1.03 }], zIndex: 10, shadowOpacity: 0.18, elevation: 6 }
-      : { zIndex: 0, shadowOpacity: 0, elevation: 0 },
-  );
   const slide = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }] }));
 
   const corners = {
@@ -172,7 +182,7 @@ function ItemRow({
   };
 
   return (
-    <Animated.View style={[s.wrap, shift, lifted]}>
+    <Animated.View style={[s.wrap, style]}>
       <View style={[s.clip, corners]}>
         <View style={s.under}>
           <Pressable accessibilityLabel="刪除" onPress={onDelete} style={s.del}>
