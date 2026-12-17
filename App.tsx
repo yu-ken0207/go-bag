@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { C } from './src/theme';
-import { emptyData, makeBag, moveInCategory, removeItem, restoreItem, updateItem, type Bag, type Cat, type Data, type Family, type Item } from './src/logic';
+import { emptyData, makeBag, moveTo, removeItem, restoreItem, updateItem, type Bag, type Cat, type Data, type Family, type Item } from './src/logic';
 import { dropPhoto, keepPhoto, loadData, saveData } from './src/store';
 import { askPermission, permissionGranted, reschedule, sendTest } from './src/notify';
 import { Onboarding } from './src/screens/Onboarding';
@@ -123,7 +123,7 @@ function Main() {
         onOpen={(i) => setPage({ kind: 'item', bagId: bag.id, itemId: i.id, from: 'bag' })}
         onAdd={(cat) => setPage({ kind: 'item', bagId: bag.id, itemId: null, from: 'bag', cat })}
         onDeleteItem={(i) => deleteItem(bag, i)}
-        onMove={(cat, from, to) => commit(moveInCategory(data, bag.id, cat, from, to))}
+        onMove={(itemId, cat, beforeId) => commit(moveTo(data, bag.id, itemId, cat, beforeId))}
         onDelete={() =>
           confirm(`刪除「${bag.name}」？`, '裡面的物資和照片都會刪除，無法復原。', '刪除', () => {
             bag.items.forEach((i) => dropPhoto(i.photo));

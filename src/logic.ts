@@ -273,11 +273,6 @@ export function expiresByName(name: string): boolean {
 }
 
 
-/** Target position while dragging: start position plus whole rows moved, kept inside the list */
-export function dropIndex(from: number, dy: number, rowHeight: number, count: number): number {
-  'worklet';
-  return Math.max(0, Math.min(count - 1, from + Math.round(dy / rowHeight)));
-}
 
 /** Icons to choose from when adding or editing an item */
 export const ICONS = [
@@ -305,23 +300,59 @@ export function needsAttention(items: Item[], now = new Date()): boolean {
   return items.some((i) => (i.expiry ? daysLeft(i.expiry, now) <= SOON_DAYS : expiresByName(i.name)));
 }
 
-/** Short summary under a group heading */
-export function sectionSummary(items: Item[], now = new Date()): string {
-  const soon = items.filter((i) => i.expiry && daysLeft(i.expiry, now) <= SOON_DAYS).length;
-  const unset = items.filter((i) => !i.expiry && expiresByName(i.name)).length;
-  return [`${items.length} 樣`, soon ? `${soon} 樣快過期` : '', unset ? `${unset} 樣沒填期限` : ''].filter(Boolean).join('・');
+
+
+/**
+ * Move an item to a category, placed before another item of that category, or after its last item when
+ * beforeId is null (dropped at the end of a group, or on a closed group)
+ */
+export function moveTo(d: Data, bagId: string, itemId: string, cat: Cat, beforeId: string | null): Data {
+  return {
+    ...d,
+    bags: d.bags.map((b) => {
+      const it = b.items.find((i) => i.id === itemId);
+      if (b.id !== bagId || !it || itemId === beforeId) return b;
+      const items = b.items.filter((i) => i.id !== itemId);
+      const moved = { ...it, cat };
+      let at = beforeId ? items.findIndex((i) => i.id === beforeId) : -1;
+      if (at < 0) {
+        const lastInCat = items.map((i) => i.cat).lastIndexOf(cat);
+        at = lastInCat < 0 ? items.length : lastInCat + 1;
+      }
+      items.splice(at, 0, moved);
+      return { ...b, items };
+    }),
+  };
 }
 
-/** Reorder within one category: from/to are positions inside that category */
-export function moveInCategory(d: Data, bagId: string, cat: Cat, from: number, to: number): Data {
-  const bag = d.bags.find((b) => b.id === bagId);
-  if (!bag) return d;
-  const idx = bag.items.map((i, k) => (i.cat === cat ? k : -1)).filter((k) => k >= 0);
-  if (from === to || from < 0 || to < 0 || from >= idx.length || to >= idx.length) return d;
-  const inCat = idx.map((k) => bag.items[k]);
-  const [x] = inCat.splice(from, 1);
-  inCat.splice(to, 0, x);
-  const items = [...bag.items];
-  idx.forEach((k, n) => (items[k] = inCat[n]));
-  return { ...d, bags: d.bags.map((b) => (b.id === bagId ? { ...b, items } : b)) };
+/** A row of the bag page while dragging: a group heading or an item, with its height */
+export type FlatRow = { key: string; head: boolean; cat: Cat; height: number };
+
+/**
+ * Where a dragged row lands. Returns the insertion position among the other rows (the dragged one taken out),
+ * never before the first heading. Rows are laid out top to bottom with their heights.
+ */
+export function flatDrop(rows: FlatRow[], from: number, dy: number): number {
+  'worklet';
+  let top = 0;
+  for (let j = 0; j < from; j++) top += rows[j].height;
+  const h = rows[from].height;
+  const center = top + h / 2 + dy;
+  // Count the other rows whose middle (where they are now) is above the dragged row's center
+  let y = 0;
+  let t = 0;
+  for (let j = 0; j < rows.length; j++) {
+    if (j !== from && y + rows[j].height / 2 < center) t++;
+    y += rows[j].height;
+  }
+  return Math.max(1, t);
+}
+
+/** Category and the item to go before, for an insertion position from flatDrop */
+export function dropTarget(rows: FlatRow[], from: number, t: number): { cat: Cat; beforeKey: string | null } {
+  const rest = rows.filter((_, j) => j !== from);
+  let cat = rest[0].cat;
+  for (let j = 0; j < t && j < rest.length; j++) if (rest[j].head) cat = rest[j].cat;
+  const next = rest[t];
+  return { cat, beforeKey: next && !next.head ? next.key : null };
 }

@@ -3,13 +3,14 @@ import {
   canAddBag,
   checklistFor,
   daysInMonth,
-  moveInCategory,
+  dropTarget,
+  flatDrop,
+  moveTo,
+  type FlatRow,
   needsAttention,
-  sectionSummary,
   sections,
   daysLabel,
   toYmd,
-  dropIndex,
   daysLeft,
   emptyData,
   expiryDate,
@@ -143,14 +144,6 @@ describe('saved data', () => {
   });
 });
 
-describe('reorder', () => {
-  test('drop index rounds to rows and stays inside', () => {
-    expect(dropIndex(1, 30, 64, 5)).toBe(1);
-    expect(dropIndex(1, 40, 64, 5)).toBe(2);
-    expect(dropIndex(1, -500, 64, 5)).toBe(0);
-    expect(dropIndex(1, 9999, 64, 5)).toBe(4);
-  });
-});
 
 describe('categories', () => {
   test('checklist items carry their category; groups follow CATS order', () => {
@@ -163,19 +156,44 @@ describe('categories', () => {
     const d = parseData(JSON.stringify({ bags: [{ id: 'b', items: [{ id: 'x', name: '口罩', qty: 1 }, { id: 'y', name: '自己的', qty: 1 }] }] }));
     expect(d.bags[0].items.map((i) => i.cat)).toEqual(['medical', 'other']);
   });
-  test('reorder inside one category leaves the others in place', () => {
-    const d = data([item({ id: 'a', cat: 'food' }), item({ id: 'p', cat: 'power' }), item({ id: 'b', cat: 'food' }), item({ id: 'c', cat: 'food' })]);
-    const out = moveInCategory(d, 'b1', 'food', 2, 0).bags[0].items.map((i) => i.id);
-    expect(out).toEqual(['c', 'p', 'a', 'b']);
-    expect(moveInCategory(d, 'b1', 'food', 0, 9)).toBe(d);
-  });
-  test('attention and summary', () => {
+  test('attention', () => {
     const soon = item({ name: '口罩', expiry: '2026-12-20' });
     const later = item({ name: '口罩', expiry: '2028-01-01' });
     const flash = item({ name: '手電筒' });
     expect(needsAttention([later, flash], now)).toBe(false);
     expect(needsAttention([soon], now)).toBe(true);
     expect(needsAttention([item({ name: '口罩' })], now)).toBe(true);
-    expect(sectionSummary([soon, later, item({ name: '口罩' })], now)).toBe('3 樣・1 樣快過期・1 樣沒填期限');
+  });
+});
+
+describe('drag across categories', () => {
+  const H = (cat: any, key = cat): FlatRow => ({ key: 'h-' + key, head: true, cat, height: 50 });
+  const I = (key: string, cat: any): FlatRow => ({ key, head: false, cat, height: 64 });
+  // food: a b | power: p | clothes (closed)
+  const rows = [H('food'), I('a', 'food'), I('b', 'food'), H('power'), I('p', 'power'), H('clothes')];
+  test('small moves stay, a row down lands after the next row', () => {
+    expect(flatDrop(rows, 1, 10)).toBe(1);
+    expect(flatDrop(rows, 1, 70)).toBe(2);
+    expect(flatDrop(rows, 2, -70)).toBe(1);
+  });
+  test('never above the first heading', () => {
+    expect(flatDrop(rows, 1, -500)).toBe(1);
+  });
+  test('target category and neighbour', () => {
+    // a dragged past the power heading, before p
+    expect(dropTarget(rows, 1, 3)).toEqual({ cat: 'power', beforeKey: 'p' });
+    // a dropped after the closed clothes heading
+    expect(dropTarget(rows, 1, 5)).toEqual({ cat: 'clothes', beforeKey: null });
+    // a stays in food at the end
+    expect(dropTarget(rows, 1, 2)).toEqual({ cat: 'food', beforeKey: null });
+  });
+  test('moveTo changes category and position', () => {
+    const d = data([item({ id: 'a', cat: 'food' }), item({ id: 'b', cat: 'food' }), item({ id: 'p', cat: 'power' })]);
+    const one = moveTo(d, 'b1', 'a', 'power', 'p').bags[0].items;
+    expect(one.map((i) => `${i.id}:${i.cat}`)).toEqual(['b:food', 'a:power', 'p:power']);
+    const end = moveTo(d, 'b1', 'a', 'food', null).bags[0].items;
+    expect(end.map((i) => i.id)).toEqual(['b', 'a', 'p']);
+    const fresh = moveTo(d, 'b1', 'b', 'docs', null).bags[0].items;
+    expect(fresh.map((i) => `${i.id}:${i.cat}`)).toEqual(['a:food', 'p:power', 'b:docs']);
   });
 });

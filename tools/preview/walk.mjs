@@ -17,15 +17,17 @@ await p.getByText(/產生清單/).click(); await p.waitForTimeout(800);
 await p.screenshot({ path: out + '2-bags.png' });
 await p.getByText('家裡的防災包').click(); await p.waitForTimeout(500);
 await p.screenshot({ path: out + '3-bag.png' });
-// Long-press the first row and drag it down two rows
+// Long-press the water and drag it down past the 照明通訊 heading, into that group
 const names = async () => (await p.locator('text=/^(瓶裝水 600ml|乾糧（餅乾、罐頭）|手電筒)$/').allTextContents());
 const before = await names();
 const r0 = await p.getByText('瓶裝水 600ml', { exact: true }).boundingBox();
 await p.mouse.move(r0.x + 40, r0.y + 10); await p.mouse.down(); await p.waitForTimeout(600);
-for (let k = 1; k <= 10; k++) { await p.mouse.move(r0.x + 40, r0.y + 10 + k * 13); await p.waitForTimeout(30); }
+for (let k = 1; k <= 10; k++) { await p.mouse.move(r0.x + 40, r0.y + 10 + k * 15); await p.waitForTimeout(30); }
 await p.screenshot({ path: out + '3b-dragging.png' });
 await p.mouse.up(); await p.waitForTimeout(500);
 const after = await names();
+const y = async (t) => (await p.getByText(t, { exact: true }).boundingBox()).y;
+const movedGroup = (await y('瓶裝水 600ml')) > (await y('照明通訊')) && (await y('瓶裝水 600ml')) < (await y('手電筒'));
 // Swipe the flashlight row left to show 刪除, then tap it
 const r1 = await p.getByText('收音機', { exact: true }).boundingBox();
 await p.mouse.move(r1.x + 200, r1.y + 10); await p.mouse.down();
@@ -39,8 +41,8 @@ await p.getByText('復原', { exact: true }).click(); await p.waitForTimeout(300
 const closedBefore = await p.getByText('輕便雨衣', { exact: true }).count();
 await p.getByText('衣物保暖', { exact: true }).click(); await p.waitForTimeout(300);
 const openAfter = await p.getByText('輕便雨衣', { exact: true }).count();
-console.log(JSON.stringify({ before, after, radioGone, closedBefore, openAfter }));
-if (after[0] !== '乾糧（餅乾、罐頭）' || after[1] !== '瓶裝水 600ml' || radioGone !== 0 || closedBefore !== 0 || openAfter !== 1) process.exitCode = 1;
+console.log(JSON.stringify({ before, after, movedGroup, radioGone, closedBefore, openAfter }));
+if (!movedGroup || radioGone !== 0 || closedBefore !== 0 || openAfter !== 1) process.exitCode = 1;
 await p.getByText('瓶裝水 600ml').click(); await p.waitForTimeout(500);
 await p.getByLabel('圖示 🧃').click();
 await p.getByRole('switch', { name: '有期限' }).click();
