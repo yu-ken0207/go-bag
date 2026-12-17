@@ -36,3 +36,14 @@ export async function reschedule(d: Data): Promise<void> {
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: r.at },
     });
 }
+
+/** Development builds only: a sample expiry reminder 5 seconds from now, to check notifications work on the phone */
+export async function sendTest(): Promise<boolean> {
+  if (!(await askPermission())) return false;
+  await Notifications.scheduleNotificationAsync({
+    identifier: 'test',
+    content: { title: '瓶裝水 600ml再 7 天過期', body: '家裡的防災包・先拿出來吃掉或用掉，再補新的' },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
+  });
+  return true;
+}

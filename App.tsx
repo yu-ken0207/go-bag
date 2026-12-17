@@ -5,7 +5,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { C } from './src/theme';
 import { emptyData, makeBag, removeItem, restoreItem, updateItem, type Bag, type Data, type Family, type Item } from './src/logic';
 import { dropPhoto, keepPhoto, loadData, saveData } from './src/store';
-import { askPermission, permissionGranted, reschedule } from './src/notify';
+import { askPermission, permissionGranted, reschedule, sendTest } from './src/notify';
 import { Onboarding } from './src/screens/Onboarding';
 import { Soon } from './src/screens/Soon';
 import { Bags } from './src/screens/Bags';
@@ -174,6 +174,11 @@ function Main() {
         notifyOn={notifyOn}
         onAskNotify={async () => setNotifyOn(await askPermission())}
         onChecked={() => commit({ ...data, lastCheck: today() })}
+        onTest={async () => {
+          const ok = await sendTest();
+          setNotifyOn(ok);
+          if (!ok) Alert.alert('通知沒有開啟', '到 iPhone 的「設定」>「通知」打開這個 App 的通知');
+        }}
       />
     );
   }
