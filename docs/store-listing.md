@@ -35,7 +35,7 @@
 免費管理 1 個防災包。家裡、車上、公司想各放一包，一次買斷就能新增更多，不用訂閱，也沒有廣告。
 
 【隱私】
-不用註冊、不連網。所有資料和照片只存在你的手機裡，App 不收集任何資料。
+不用註冊、不用網路也能用。所有資料和照片只存在你的手機裡，App 不收集任何資料。
 
 ## 說明（英文）
 
@@ -54,7 +54,7 @@ PRICING
 Manage one kit for free. Want one at home, in the car and at work? A one-time purchase unlocks more kits. No subscription, no ads.
 
 PRIVACY
-No account, no internet connection. Your data and photos stay on your phone. The app collects no data.
+No account, works offline. Your data and photos stay on your phone. The app collects no data.
 
 ## 關鍵字（100 bytes 內）
 
