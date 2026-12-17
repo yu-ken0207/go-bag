@@ -29,7 +29,8 @@
     "start": "expo start",
     "web": "expo start --web",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "walk": "node tools/preview/walk.mjs"
   },
   "jest": {
     "preset": "jest-expo"
