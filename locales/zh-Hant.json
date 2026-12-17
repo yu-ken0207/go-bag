@@ -1,0 +1,5 @@
+{
+  "CFBundleDisplayName": "防災包管家",
+  "NSCameraUsageDescription": "拍下物資包裝上的有效期限，照片只存在這支手機。",
+  "NSPhotoLibraryUsageDescription": "從相簿選物資包裝的照片，照片只存在這支手機。"
+}

@@ -9,6 +9,9 @@ const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bi
 const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type()==='error' && errs.push(m.text()));
 p.on('dialog', d => d.accept());
+// Every request that leaves this machine: the app promises it never talks to the network
+const outside = [];
+p.on('request', (r) => { const h = new URL(r.url()).hostname; if (!['localhost', '127.0.0.1'].includes(h) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) outside.push(r.url()); });
 await p.goto(process.env.URL || 'http://localhost:8099'); await p.waitForTimeout(4000);
 await p.screenshot({ path: out + '1-onboarding.png' });
 await p.getByLabel('增加').nth(1).click();
@@ -64,6 +67,15 @@ await p.getByText('快過期').last().click(); await p.waitForTimeout(500);
 await p.screenshot({ path: out + '6-soon.png' });
 await p.getByText('防災包').last().click(); await p.waitForTimeout(300);
 await p.screenshot({ path: out + '7-locked.png' });
+// Unlock (the web preview unlocks without a store), then a second bag can be added
+await p.getByText(/買斷$/).first().click(); await p.waitForTimeout(400);
+await p.screenshot({ path: out + '7b-unlock.png' });
+await p.getByText(/^NT\$30 買斷$/).click(); await p.waitForTimeout(400);
+const bought = await p.getByText('已買斷', { exact: true }).count();
+await p.getByText('好', { exact: true }).click(); await p.waitForTimeout(400);
+const canAdd = await p.getByText('新增防災包', { exact: true }).count();
+console.log(JSON.stringify({ bought, canAdd }));
+if (bought !== 1 || canAdd !== 1) process.exitCode = 1;
 
 await p.getByText('設定').last().click(); await p.waitForTimeout(300);
 await p.screenshot({ path: out + '8-settings.png' });
@@ -86,6 +98,6 @@ const carGroup = await p.getByText('車用', { exact: true }).count();
 console.log(JSON.stringify({ catAdded, carGroup }));
 if (catAdded !== 1 || carGroup !== 1) process.exitCode = 1;
 const w = await p.evaluate(() => document.documentElement.scrollWidth);
-console.log(JSON.stringify({ undoRestored: back === 1, scrollWidth: w, errs }));
-if (back !== 1 || w > 390 || errs.length) process.exitCode = 1;
+console.log(JSON.stringify({ undoRestored: back === 1, scrollWidth: w, errs, outside }));
+if (back !== 1 || w > 390 || errs.length || outside.length) process.exitCode = 1;
 await b.close();

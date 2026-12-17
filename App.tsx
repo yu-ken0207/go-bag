@@ -7,6 +7,8 @@ import { C } from './src/theme';
 import { addCat, emptyData, makeBag, moveCat, moveTo, removeCat, removeItem, renameCat, restoreCat, restoreItem, updateItem, type Bag, type Cat, type Data, type Family, type Item } from './src/logic';
 import { Categories } from './src/screens/Categories';
 import { CatEdit } from './src/screens/CatEdit';
+import { Unlock } from './src/screens/Unlock';
+import { startPurchases } from './src/purchase';
 import { dropPhoto, keepPhoto, loadData, saveData, wipeAll } from './src/store';
 import { askPermission, cancelAll, permissionGranted, reschedule, sendTest } from './src/notify';
 import { Onboarding } from './src/screens/Onboarding';
@@ -20,7 +22,7 @@ import { Settings } from './src/screens/Settings';
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 type Tab = 'soon' | 'bags' | 'settings';
-type Page = { kind: 'bag'; bagId: string } | { kind: 'item'; bagId: string; itemId: string | null; from: Tab | 'bag'; cat?: Cat } | { kind: 'newBag' } | { kind: 'cats' } | { kind: 'catEdit'; catId: Cat | null } | null;
+type Page = { kind: 'bag'; bagId: string } | { kind: 'item'; bagId: string; itemId: string | null; from: Tab | 'bag'; cat?: Cat } | { kind: 'newBag' } | { kind: 'cats' } | { kind: 'unlock' } | { kind: 'catEdit'; catId: Cat | null } | null;
 
 export default function App() {
   return (
@@ -60,6 +62,21 @@ function Main() {
     loadData().then(setData);
     permissionGranted().then(setNotifyOn);
   }, []);
+
+  // Ask the store at every launch: picks up a purchase approved later (Ask to Buy) or not finished last time.
+  // The saved flag is only the offline copy
+  const loaded = data !== null;
+  useEffect(() => {
+    if (!loaded) return;
+    return startPurchases(() =>
+      setData((cur) => {
+        if (!cur || cur.unlocked) return cur;
+        const d = { ...cur, unlocked: true };
+        saveData(d);
+        return d;
+      }),
+    );
+  }, [loaded]);
 
   /** Every change is saved right away and the reminders follow */
   const commit = useCallback((d: Data) => {
@@ -167,6 +184,8 @@ function Main() {
         }}
       />
     );
+  } else if (page?.kind === 'unlock') {
+    body = <Unlock unlocked={data.unlocked} onBack={() => setPage(null)} onUnlocked={() => commit({ ...data, unlocked: true })} />;
   } else if (page?.kind === 'cats') {
     body = (
       <Categories
@@ -227,7 +246,7 @@ function Main() {
         data={data}
         onOpen={(b) => setPage({ kind: 'bag', bagId: b.id })}
         onAdd={() => setPage({ kind: 'newBag' })}
-        onUnlock={() => Alert.alert('買斷還沒接上', '下一步會接 App Store 內購')}
+        onUnlock={() => setPage({ kind: 'unlock' })}
       />
     );
   } else {
@@ -238,6 +257,7 @@ function Main() {
         onAskNotify={async () => setNotifyOn(await askPermission())}
         onChecked={() => commit({ ...data, lastCheck: today() })}
         onCats={() => setPage({ kind: 'cats' })}
+        onUnlock={() => setPage({ kind: 'unlock' })}
         onWipe={() =>
           confirm('清除所有資料？', '防災包、類別、照片和提醒都會刪除，回到剛安裝的樣子。', '清除', () => {
             wipeAll();

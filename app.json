@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "防災包管家",
+    "name": "Go Bag",
     "slug": "go-bag",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -9,15 +9,30 @@
       "supportsTablet": false,
       "bundleIdentifier": "app.yukailab.gobag",
       "infoPlist": {
-        "NSCameraUsageDescription": "拍下物資包裝上的有效期限，照片只存在這支手機。",
-        "NSPhotoLibraryUsageDescription": "從相簿選物資包裝的照片，照片只存在這支手機。",
-        "ITSAppUsesNonExemptEncryption": false
+        "NSCameraUsageDescription": "Take a photo of the expiry date on a package. Photos stay on this iPhone.",
+        "NSPhotoLibraryUsageDescription": "Choose a photo of a package. Photos stay on this iPhone.",
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleAllowMixedLocalizations": true
       }
     },
-    "android": { "package": "app.yukailab.gobag" },
+    "android": {
+      "package": "app.yukailab.gobag"
+    },
     "plugins": [
-      ["expo-image-picker", { "cameraPermission": "拍下物資包裝上的有效期限，照片只存在這支手機。", "photosPermission": "從相簿選物資包裝的照片，照片只存在這支手機。", "microphonePermission": false }],
-      "expo-notifications"
-    ]
+      "./plugins/no-push-entitlement.js",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Take a photo of the expiry date on a package. Photos stay on this iPhone.",
+          "photosPermission": "Choose a photo of a package. Photos stay on this iPhone.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications",
+      "expo-iap"
+    ],
+    "locales": {
+      "zh-Hant": "./locales/zh-Hant.json"
+    }
   }
 }

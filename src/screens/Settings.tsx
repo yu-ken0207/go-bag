@@ -3,7 +3,7 @@ import { C } from '../theme';
 import type { Data } from '../logic';
 import { Group, Row, Section, Title, s } from '../ui';
 
-export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest, onCats, onWipe }: { data: Data; notifyOn: boolean; onAskNotify: () => void; onChecked: () => void; onTest: () => void; onCats: () => void; onWipe: () => void }) {
+export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest, onCats, onWipe, onUnlock }: { data: Data; notifyOn: boolean; onAskNotify: () => void; onChecked: () => void; onTest: () => void; onCats: () => void; onWipe: () => void; onUnlock: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
       <Title>設定</Title>
@@ -20,7 +20,8 @@ export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest, onCat
       </Group>
       <Section>物資</Section>
       <Group>
-        <Row name="類別" meta={`${data.cats.length} 個類別`} last onPress={onCats} right={<Text style={{ color: C.sub, fontSize: 20 }}>›</Text>} />
+        <Row name="類別" meta={`${data.cats.length} 個類別`} onPress={onCats} right={<Text style={{ color: C.sub, fontSize: 20 }}>›</Text>} />
+        <Row name="多個防災包" meta={data.unlocked ? '已買斷' : '免費可以管 1 個'} last onPress={onUnlock} right={<Text style={{ color: C.sub, fontSize: 16 }}>{data.unlocked ? '' : '買斷、恢復購買 ›'}</Text>} />
       </Group>
       <Section>檢查</Section>
       <Group>
