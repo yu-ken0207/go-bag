@@ -2,9 +2,11 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { C, R } from '../theme';
 import { canAddBag, soonInBag, type Bag, type Data } from '../logic';
 import { Group, Row, Tag, Title, s } from '../ui';
+import { usePrice } from '../purchase';
 
 /** All bags; one is free, more need the one-time purchase */
 export function Bags({ data, onOpen, onAdd, onUnlock }: { data: Data; onOpen: (b: Bag) => void; onAdd: () => void; onUnlock: () => void }) {
+  const price = usePrice();
   const can = canAddBag(data);
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
@@ -31,7 +33,7 @@ export function Bags({ data, onOpen, onAdd, onUnlock }: { data: Data; onOpen: (b
           <Text style={{ fontSize: 18, fontWeight: '700' }}>🔒 管理更多防災包</Text>
           <Text style={[s.small, { marginTop: 6, marginBottom: 12 }]}>車上、公司、爸媽家，一次買斷，不訂閱、沒有廣告</Text>
           <Pressable onPress={onUnlock} style={({ pressed }) => [s.btn, { marginHorizontal: 0 }, pressed && { opacity: 0.8 }]}>
-            <Text style={s.btnText}>NT$90 買斷</Text>
+            <Text style={s.btnText}>{price ? `${price} 買斷` : '買斷'}</Text>
           </Pressable>
         </View>
       ) : null}

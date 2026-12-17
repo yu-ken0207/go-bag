@@ -43,7 +43,7 @@ export function Row({
         </View>
       ) : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={s.name} numberOfLines={1}>
+        <Text style={s.name} numberOfLines={2}>
           {name}
         </Text>
         {meta ? (

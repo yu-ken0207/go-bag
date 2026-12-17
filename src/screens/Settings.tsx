@@ -29,7 +29,7 @@ export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest, onCat
       </Group>
       <Section>隱私</Section>
       <Group>
-        <Row name="資料只存在這支手機" meta="不用帳號、不連網、不收集任何資料" last />
+        <Row name="資料只存在這支手機" meta="不用帳號、不收集任何資料" last />
       </Group>
       {__DEV__ ? (
         <>
