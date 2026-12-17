@@ -12,7 +12,7 @@ export const DEFAULT_CATS: Category[] = [
   { id: 'medical', name: '醫療衛生' },
   { id: 'clothes', name: '衣物保暖' },
   { id: 'docs', name: '證件現金' },
-  { id: 'family', name: '家人特別需要' },
+  { id: 'family', name: '特別需求' },
   { id: OTHER, name: '其他' },
 ];
 
