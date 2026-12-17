@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { C, R } from '../theme';
-import { checklistFor, ICONS, type Item } from '../logic';
+import { checklistFor, daysInMonth, ICONS, toYmd, type Item } from '../logic';
 import { Group, NavBar, Row, Section, Stepper, Switch, s } from '../ui';
 import { takePhoto } from '../photo';
 
@@ -10,7 +10,7 @@ const now = new Date();
 const YEARS = Array.from({ length: 11 }, (_, i) => now.getFullYear() - 1 + i);
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-/** Add or edit one item: name, quantity, expiry month on a wheel, a photo of the package */
+/** Add or edit one item: icon, name, quantity, expiry date on wheels, a photo of the package */
 export function ItemEdit({
   item,
   isNew,
@@ -30,9 +30,11 @@ export function ItemEdit({
   const [emoji, setEmoji] = useState(item.emoji);
   const [qty, setQty] = useState(item.qty);
   const [hasDate, setHasDate] = useState(item.expiry !== null);
-  const init = item.expiry ? item.expiry.split('-').map(Number) : [now.getFullYear() + 1, now.getMonth() + 1];
+  const init = item.expiry ? item.expiry.split('-').map(Number) : [now.getFullYear() + 1, now.getMonth() + 1, now.getDate()];
   const [year, setYear] = useState(init[0]);
   const [month, setMonth] = useState(init[1]);
+  const [day, setDay] = useState(init[2]);
+  const days = Array.from({ length: daysInMonth(year, month) }, (_, i) => i + 1);
   const [photo, setPhoto] = useState(item.photo);
   const [newPhoto, setNewPhoto] = useState<string | null>(null);
 
@@ -43,7 +45,7 @@ export function ItemEdit({
         name: name.trim() || '未命名物資',
         emoji,
         qty,
-        expiry: hasDate ? `${year}-${String(month).padStart(2, '0')}` : null,
+        expiry: hasDate ? toYmd(year, month, day) : null,
         photo: newPhoto ?? photo,
       },
       newPhoto,
@@ -99,6 +101,11 @@ export function ItemEdit({
               <Picker style={picker} selectedValue={month} onValueChange={(v) => setMonth(Number(v))}>
                 {MONTHS.map((m) => (
                   <Picker.Item key={m} label={`${m} 月`} value={m} />
+                ))}
+              </Picker>
+              <Picker style={picker} selectedValue={Math.min(day, days.length)} onValueChange={(v) => setDay(Number(v))}>
+                {days.map((d) => (
+                  <Picker.Item key={d} label={`${d} 日`} value={d} />
                 ))}
               </Picker>
             </View>

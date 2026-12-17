@@ -6,7 +6,7 @@ export type Item = {
   emoji: string;
   qty: number;
   unit: string;
-  /** "YYYY-MM"; the item expires at the end of that month. null = does not expire */
+  /** "YYYY-MM-DD", the expiry day printed on the package. null = does not expire */
   expiry: string | null;
   photo: string | null;
 };
@@ -87,10 +87,20 @@ export function makeBag(id: string, name: string, emoji: string, f: Family | nul
   return { id, name, emoji, items };
 }
 
-/** Expiry month "YYYY-MM" to the last day of that month (local time) */
-export function expiryDate(ym: string): Date {
-  const [y, m] = ym.split('-').map(Number);
-  return new Date(y, m, 0);
+/** Expiry "YYYY-MM-DD" to a local date */
+export function expiryDate(ymd: string): Date {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** Days in a month (month 1-12), for the day wheel */
+export function daysInMonth(year: number, month: number): number {
+  return new Date(year, month, 0).getDate();
+}
+
+export function toYmd(year: number, month: number, day: number): string {
+  const d = Math.min(day, daysInMonth(year, month));
+  return `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 }
 
 function startOfDay(d: Date): number {
@@ -117,7 +127,7 @@ export function status(item: Item, expires: boolean, now = new Date()): Status {
 
 export type Dated = { item: Item; bag: Bag; days: number };
 
-/** Every item with an expiry month, earliest first */
+/** Every item with an expiry date, earliest first */
 export function byExpiry(d: Data, now = new Date()): Dated[] {
   const out: Dated[] = [];
   for (const bag of d.bags) for (const item of bag.items) if (item.expiry) out.push({ item, bag, days: daysLeft(item.expiry, now) });
@@ -137,8 +147,8 @@ export function daysLabel(days: number, ym: string): string {
   if (days < 0) return '已過期';
   if (days === 0) return '今天到期';
   if (days <= SOON_DAYS) return `剩 ${days} 天`;
-  const [y, m] = ym.split('-');
-  return `${y}/${Number(m)}`;
+  const [y, m, d] = ym.split('-');
+  return `${y}/${Number(m)}/${Number(d)}`;
 }
 
 export type Reminder = { id: string; at: Date; title: string; body: string };
@@ -223,7 +233,7 @@ export function parseData(text: string | null): Data {
               emoji: String(i.emoji ?? '📦'),
               qty: i.qty,
               unit: String(i.unit ?? ''),
-              expiry: typeof i.expiry === 'string' && /^\d{4}-\d{2}$/.test(i.expiry) ? i.expiry : null,
+              expiry: typeof i.expiry === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(i.expiry) ? i.expiry : null,
               photo: typeof i.photo === 'string' ? i.photo : null,
             })),
           }))

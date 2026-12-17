@@ -2,7 +2,9 @@ import {
   byExpiry,
   canAddBag,
   checklistFor,
+  daysInMonth,
   daysLabel,
+  toYmd,
   dropIndex,
   moveItem,
   daysLeft,
@@ -51,45 +53,51 @@ describe('checklist', () => {
 });
 
 describe('expiry', () => {
-  test('month end, including February', () => {
-    expect(expiryDate('2027-02').getDate()).toBe(28);
-    expect(expiryDate('2028-02').getDate()).toBe(29);
-    expect(expiryDate('2026-12').getDate()).toBe(31);
+  test('full date and month lengths', () => {
+    expect(expiryDate('2027-02-14')).toEqual(new Date(2027, 1, 14));
+    expect(daysInMonth(2027, 2)).toBe(28);
+    expect(daysInMonth(2028, 2)).toBe(29);
+    expect(toYmd(2027, 2, 31)).toBe('2027-02-28');
+    expect(toYmd(2027, 9, 5)).toBe('2027-09-05');
+  });
+  test('the expiry day itself is today, the day after is expired', () => {
+    expect(daysLeft('2026-12-17', now)).toBe(0);
+    expect(daysLeft('2026-12-16', now)).toBe(-1);
   });
   test('days left counts whole days', () => {
-    expect(daysLeft('2026-12', now)).toBe(14);
-    expect(daysLeft('2026-11', now)).toBe(-17);
+    expect(daysLeft('2026-12-31', now)).toBe(14);
+    expect(daysLeft('2026-11-30', now)).toBe(-17);
   });
   test('status', () => {
-    expect(status(item({ expiry: '2026-11' }), true, now)).toBe('expired');
-    expect(status(item({ expiry: '2026-12' }), true, now)).toBe('soon'); // 14 days
-    expect(status(item({ expiry: '2027-01' }), true, now)).toBe('ok'); // 45 days
+    expect(status(item({ expiry: '2026-11-30' }), true, now)).toBe('expired');
+    expect(status(item({ expiry: '2026-12-31' }), true, now)).toBe('soon'); // 14 days
+    expect(status(item({ expiry: '2027-01-31' }), true, now)).toBe('ok'); // 45 days
     expect(status(item(), true, now)).toBe('unset');
     expect(status(item(), false, now)).toBe('never');
   });
   test('labels', () => {
-    expect(daysLabel(-1, '2026-11')).toBe('已過期');
-    expect(daysLabel(0, '2026-12')).toBe('今天到期');
-    expect(daysLabel(5, '2026-12')).toBe('剩 5 天');
-    expect(daysLabel(200, '2027-07')).toBe('2027/7');
+    expect(daysLabel(-1, '2026-11-30')).toBe('已過期');
+    expect(daysLabel(0, '2026-12-31')).toBe('今天到期');
+    expect(daysLabel(5, '2026-12-31')).toBe('剩 5 天');
+    expect(daysLabel(200, '2027-07-15')).toBe('2027/7/15');
   });
   test('sorted earliest first and soon count', () => {
-    const d = data([item({ expiry: '2028-01' }), item({ expiry: '2026-12' }), item(), item({ expiry: '2026-10' })]);
-    expect(byExpiry(d, now).map((x) => x.item.expiry)).toEqual(['2026-10', '2026-12', '2028-01']);
+    const d = data([item({ expiry: '2028-01-31' }), item({ expiry: '2026-12-31' }), item(), item({ expiry: '2026-10-31' })]);
+    expect(byExpiry(d, now).map((x) => x.item.expiry)).toEqual(['2026-10-31', '2026-12-31', '2028-01-31']);
     expect(soonCount(d, now)).toBe(2);
   });
 });
 
 describe('reminders', () => {
   test('30 and 7 days before, at 09:00, future only', () => {
-    const r = expiryReminders(data([item({ id: 'w', expiry: '2026-12' })]), now);
+    const r = expiryReminders(data([item({ id: 'w', expiry: '2026-12-31' })]), now);
     // Dec 31 - 30 = Dec 1 (past), Dec 31 - 7 = Dec 24
     expect(r.map((x) => x.id)).toEqual(['w-7']);
     expect(r[0].at).toEqual(new Date(2026, 11, 24, 9, 0, 0));
     expect(r[0].title).toContain('7 天');
   });
   test('capped for the iOS limit', () => {
-    const many = Array.from({ length: 50 }, () => item({ expiry: '2028-06' }));
+    const many = Array.from({ length: 50 }, () => item({ expiry: '2028-06-30' }));
     expect(expiryReminders(data(many), now).length).toBe(MAX_REMINDERS);
   });
 });
@@ -120,13 +128,13 @@ describe('editing', () => {
 
 describe('saved data', () => {
   test('round trip', () => {
-    const d = { ...data([item({ id: 'a', expiry: '2027-05', photo: 'file:///p.jpg' })]), family: fam };
+    const d = { ...data([item({ id: 'a', expiry: '2027-05-31', photo: 'file:///p.jpg' })]), family: fam };
     expect(parseData(JSON.stringify(d))).toEqual(d);
   });
   test('broken input falls back', () => {
     expect(parseData(null)).toEqual(emptyData);
     expect(parseData('{oops')).toEqual(emptyData);
-    const bad = parseData(JSON.stringify({ bags: [{ id: 'b', items: [{ id: 'x', name: 'n', qty: 1, expiry: '27-5' }, { nope: 1 }] }] }));
+    const bad = parseData(JSON.stringify({ bags: [{ id: 'b', items: [{ id: 'x', name: 'n', qty: 1, expiry: '2027-05' }, { nope: 1 }] }] }));
     expect(bad.bags[0].items).toHaveLength(1);
     expect(bad.bags[0].items[0].expiry).toBeNull();
   });
