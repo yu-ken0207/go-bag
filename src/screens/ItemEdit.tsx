@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { C, R } from '../theme';
-import { checklistFor, type Item } from '../logic';
+import { checklistFor, ICONS, type Item } from '../logic';
 import { Group, NavBar, Row, Section, Stepper, Switch, s } from '../ui';
 import { takePhoto } from '../photo';
 
@@ -27,6 +27,7 @@ export function ItemEdit({
   onDelete: () => void;
 }) {
   const [name, setName] = useState(item.name);
+  const [emoji, setEmoji] = useState(item.emoji);
   const [qty, setQty] = useState(item.qty);
   const [hasDate, setHasDate] = useState(item.expiry !== null);
   const init = item.expiry ? item.expiry.split('-').map(Number) : [now.getFullYear() + 1, now.getMonth() + 1];
@@ -40,6 +41,7 @@ export function ItemEdit({
       {
         ...item,
         name: name.trim() || '未命名物資',
+        emoji,
         qty,
         expiry: hasDate ? `${year}-${String(month).padStart(2, '0')}` : null,
         photo: newPhoto ?? photo,
@@ -55,6 +57,30 @@ export function ItemEdit({
         <Section>名稱</Section>
         <Group>
           <TextInput value={name} onChangeText={setName} placeholder="例如：瓶裝水" style={{ fontSize: 17, padding: 14 }} />
+        </Group>
+        <Section>圖示</Section>
+        <Group style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 8 }}>
+          {ICONS.map((e) => (
+            <Pressable
+              key={e}
+              accessibilityRole="button"
+              accessibilityLabel={`圖示 ${e}`}
+              accessibilityState={{ selected: e === emoji }}
+              onPress={() => setEmoji(e)}
+              style={{
+                width: '12.5%',
+                aspectRatio: 1,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: 10,
+                backgroundColor: e === emoji ? C.ambBg : 'transparent',
+                borderWidth: 2,
+                borderColor: e === emoji ? C.accent : 'transparent',
+              }}
+            >
+              <Text style={{ fontSize: 24 }}>{e}</Text>
+            </Pressable>
+          ))}
         </Group>
         <Section>數量</Section>
         <Group>

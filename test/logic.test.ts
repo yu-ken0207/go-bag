@@ -3,6 +3,8 @@ import {
   canAddBag,
   checklistFor,
   daysLabel,
+  dropIndex,
+  moveItem,
   daysLeft,
   emptyData,
   expiryDate,
@@ -127,5 +129,22 @@ describe('saved data', () => {
     const bad = parseData(JSON.stringify({ bags: [{ id: 'b', items: [{ id: 'x', name: 'n', qty: 1, expiry: '27-5' }, { nope: 1 }] }] }));
     expect(bad.bags[0].items).toHaveLength(1);
     expect(bad.bags[0].items[0].expiry).toBeNull();
+  });
+});
+
+describe('reorder', () => {
+  const ids = (d: Data) => d.bags[0].items.map((i) => i.id);
+  const three = () => data([item({ id: 'a' }), item({ id: 'b' }), item({ id: 'c' })]);
+  test('move down and up', () => {
+    expect(ids(moveItem(three(), 'b1', 0, 2))).toEqual(['b', 'c', 'a']);
+    expect(ids(moveItem(three(), 'b1', 2, 0))).toEqual(['c', 'a', 'b']);
+    expect(ids(moveItem(three(), 'b1', 1, 1))).toEqual(['a', 'b', 'c']);
+    expect(ids(moveItem(three(), 'b1', 5, 0))).toEqual(['a', 'b', 'c']);
+  });
+  test('drop index rounds to rows and stays inside', () => {
+    expect(dropIndex(1, 30, 64, 5)).toBe(1);
+    expect(dropIndex(1, 40, 64, 5)).toBe(2);
+    expect(dropIndex(1, -500, 64, 5)).toBe(0);
+    expect(dropIndex(1, 9999, 64, 5)).toBe(4);
   });
 });

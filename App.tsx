@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { C } from './src/theme';
-import { emptyData, makeBag, removeItem, restoreItem, updateItem, type Bag, type Data, type Family, type Item } from './src/logic';
+import { emptyData, makeBag, moveItem, removeItem, restoreItem, updateItem, type Bag, type Data, type Family, type Item } from './src/logic';
 import { dropPhoto, keepPhoto, loadData, saveData } from './src/store';
 import { askPermission, permissionGranted, reschedule, sendTest } from './src/notify';
 import { Onboarding } from './src/screens/Onboarding';
@@ -21,12 +22,14 @@ type Page = { kind: 'bag'; bagId: string } | { kind: 'item'; bagId: string; item
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <StatusBar style="dark" />
-      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
-        <Main />
-      </SafeAreaView>
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <StatusBar style="dark" />
+        <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
+          <Main />
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }
 
@@ -92,6 +95,24 @@ function Main() {
 
   const bagOf = (id: string) => data.bags.find((b) => b.id === id);
 
+  /** Delete an item with 5 seconds to undo; its photo is deleted only when the undo window closes */
+  const deleteItem = (bag: Bag, item: Item) => {
+    const index = bag.items.findIndex((i) => i.id === item.id);
+    const after = removeItem(data, bag.id, item.id);
+    commit(after);
+    showUndo(
+      `已刪除「${item.name}」`,
+      () =>
+        setData((cur) => {
+          const d = restoreItem(cur ?? after, bag.id, item, index);
+          saveData(d);
+          reschedule(d);
+          return d;
+        }),
+      () => dropPhoto(item.photo),
+    );
+  };
+
   let body: React.ReactNode = null;
   if (page?.kind === 'bag' && bagOf(page.bagId)) {
     const bag = bagOf(page.bagId)!;
@@ -101,6 +122,8 @@ function Main() {
         onBack={() => setPage(null)}
         onOpen={(i) => setPage({ kind: 'item', bagId: bag.id, itemId: i.id, from: 'bag' })}
         onAdd={() => setPage({ kind: 'item', bagId: bag.id, itemId: null, from: 'bag' })}
+        onDeleteItem={(i) => deleteItem(bag, i)}
+        onMove={(from, to) => commit(moveItem(data, bag.id, from, to))}
         onDelete={() =>
           confirm(`刪除「${bag.name}」？`, '裡面的物資和照片都會刪除，無法復原。', '刪除', () => {
             bag.items.forEach((i) => dropPhoto(i.photo));
@@ -130,17 +153,8 @@ function Main() {
         }}
         onDelete={() => {
           if (!existing) return;
-          const index = bag.items.findIndex((i) => i.id === existing.id);
-          const after = removeItem(data, bag.id, existing.id);
-          commit(after);
           back();
-          // Photo is kept until the undo window closes, so undo brings it back too
-          showUndo(`已刪除「${existing.name}」`, () => setData((cur) => {
-            const d = restoreItem(cur ?? after, bag.id, existing, index);
-            saveData(d);
-            reschedule(d);
-            return d;
-          }), () => dropPhoto(existing.photo));
+          deleteItem(bag, existing);
         }}
       />
     );

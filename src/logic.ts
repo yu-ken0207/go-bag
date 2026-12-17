@@ -244,3 +244,32 @@ export function expiresByName(name: string): boolean {
   const e = CHECKLIST.find((x) => x.name === name);
   return e ? e.expires : true;
 }
+
+/** Move an item within a bag from one position to another (long-press drag) */
+export function moveItem(d: Data, bagId: string, from: number, to: number): Data {
+  return {
+    ...d,
+    bags: d.bags.map((b) => {
+      if (b.id !== bagId || from === to || from < 0 || from >= b.items.length) return b;
+      const items = [...b.items];
+      const [x] = items.splice(from, 1);
+      items.splice(Math.max(0, Math.min(to, items.length)), 0, x);
+      return { ...b, items };
+    }),
+  };
+}
+
+/** Target position while dragging: start position plus whole rows moved, kept inside the list */
+export function dropIndex(from: number, dy: number, rowHeight: number, count: number): number {
+  'worklet';
+  return Math.max(0, Math.min(count - 1, from + Math.round(dy / rowHeight)));
+}
+
+/** Icons to choose from when adding or editing an item */
+export const ICONS = [
+  '💧', '🥫', '🍪', '🍫', '🍜', '🍼', '🧃', '🍬',
+  '🔦', '🔋', '📻', '🔌', '🕯️', '🔥', '🧯', '🔪',
+  '🩹', '💊', '😷', '🧴', '🪥', '🧻', '🧷', '🩲',
+  '🧥', '🧣', '🧤', '👟', '📯', '🗺️', '💵', '🪪',
+  '📄', '👓', '🐾', '🐕', '👶', '⛑️', '🎒', '📦',
+];

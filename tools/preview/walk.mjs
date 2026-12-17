@@ -17,7 +17,27 @@ await p.getByText(/產生清單/).click(); await p.waitForTimeout(800);
 await p.screenshot({ path: out + '2-bags.png' });
 await p.getByText('家裡的防災包').click(); await p.waitForTimeout(500);
 await p.screenshot({ path: out + '3-bag.png' });
+// Long-press the first row and drag it down two rows
+const names = async () => (await p.locator('text=/^(瓶裝水 600ml|乾糧（餅乾、罐頭）|手電筒)$/').allTextContents());
+const before = await names();
+const r0 = await p.getByText('瓶裝水 600ml', { exact: true }).boundingBox();
+await p.mouse.move(r0.x + 40, r0.y + 10); await p.mouse.down(); await p.waitForTimeout(600);
+for (let k = 1; k <= 10; k++) { await p.mouse.move(r0.x + 40, r0.y + 10 + k * 13); await p.waitForTimeout(30); }
+await p.screenshot({ path: out + '3b-dragging.png' });
+await p.mouse.up(); await p.waitForTimeout(500);
+const after = await names();
+// Swipe the flashlight row left to show 刪除, then tap it
+const r1 = await p.getByText('收音機', { exact: true }).boundingBox();
+await p.mouse.move(r1.x + 200, r1.y + 10); await p.mouse.down();
+for (let k = 1; k <= 8; k++) { await p.mouse.move(r1.x + 200 - k * 12, r1.y + 10); await p.waitForTimeout(20); }
+await p.mouse.up(); await p.waitForTimeout(400);
+await p.screenshot({ path: out + '3c-swiped.png' });
+await p.mouse.click(332, r1.y + 15); await p.waitForTimeout(300);
+const radioGone = await p.getByText('收音機', { exact: true }).count();
+await p.getByText('復原', { exact: true }).click(); await p.waitForTimeout(300);
+console.log(JSON.stringify({ before, after, radioGone }));
 await p.getByText('瓶裝水 600ml').click(); await p.waitForTimeout(500);
+await p.getByLabel('圖示 🧃').click();
 await p.getByRole('switch', { name: '有期限' }).click();
 const sels = p.locator('select'); await sels.nth(0).selectOption({ label: '2026 年' }); await sels.nth(1).selectOption({ label: '12 月' });
 await p.screenshot({ path: out + '4-item.png' });
