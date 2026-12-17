@@ -67,6 +67,24 @@ await p.screenshot({ path: out + '7-locked.png' });
 
 await p.getByText('設定').last().click(); await p.waitForTimeout(300);
 await p.screenshot({ path: out + '8-settings.png' });
+// Categories: add one, pick it for an item, delete it (items go to 其他) and undo
+await p.getByText('類別', { exact: true }).click(); await p.waitForTimeout(300);
+await p.getByText('新增', { exact: true }).click(); await p.waitForTimeout(300);
+await p.getByPlaceholder('例如：車用').fill('車用');
+await p.getByText('完成', { exact: true }).click(); await p.waitForTimeout(300);
+await p.screenshot({ path: out + '9-cats.png' });
+const catAdded = await p.getByText('車用', { exact: true }).count();
+await p.getByText('‹ 返回').click(); await p.waitForTimeout(300);
+await p.getByText('防災包').last().click(); await p.waitForTimeout(300);
+await p.getByText('家裡的防災包').click(); await p.waitForTimeout(300);
+await p.getByText('手電筒', { exact: true }).click(); await p.waitForTimeout(300);
+await p.getByText('類別', { exact: true }).last().click(); await p.waitForTimeout(500);
+await p.screenshot({ path: out + '10-picker.png' });
+await p.getByRole('button', { name: '車用' }).click(); await p.waitForTimeout(300);
+await p.getByText('完成', { exact: true }).click(); await p.waitForTimeout(400);
+const carGroup = await p.getByText('車用', { exact: true }).count();
+console.log(JSON.stringify({ catAdded, carGroup }));
+if (catAdded !== 1 || carGroup !== 1) process.exitCode = 1;
 const w = await p.evaluate(() => document.documentElement.scrollWidth);
 console.log(JSON.stringify({ undoRestored: back === 1, scrollWidth: w, errs }));
 if (back !== 1 || w > 390 || errs.length) process.exitCode = 1;

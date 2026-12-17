@@ -2,6 +2,13 @@ import {
   byExpiry,
   canAddBag,
   checklistFor,
+  addCat,
+  countInCat,
+  DEFAULT_CATS,
+  moveCat,
+  removeCat,
+  renameCat,
+  restoreCat,
   daysInMonth,
   dropTarget,
   flatDrop,
@@ -49,10 +56,10 @@ describe('checklist', () => {
     expect(checklistFor({ ...fam, adults: 0, kids: 0 }).find((e) => e.name === '哨子')!.qty).toBe(1);
   });
   test('makeBag turns the checklist into items without dates', () => {
-    const b = makeBag('b', '家', '🏠', fam, id);
+    const b = makeBag('b', '家', '🏠', fam, id, DEFAULT_CATS);
     expect(b.items.length).toBe(checklistFor(fam).length);
     expect(b.items.every((i) => i.expiry === null)).toBe(true);
-    expect(makeBag('b', '車', '🚗', null, id).items).toEqual([]);
+    expect(makeBag('b', '車', '🚗', null, id, DEFAULT_CATS).items).toEqual([]);
   });
 });
 
@@ -146,11 +153,11 @@ describe('saved data', () => {
 
 
 describe('categories', () => {
-  test('checklist items carry their category; groups follow CATS order', () => {
-    const b = makeBag('b', '家', '🏠', { ...fam, pet: true }, id);
+  test('checklist items carry their category; groups follow category order', () => {
+    const b = makeBag('b', '家', '🏠', { ...fam, pet: true }, id, DEFAULT_CATS);
     expect(b.items.find((i) => i.name === '手電筒')!.cat).toBe('power');
     expect(b.items.find((i) => i.name === '寵物飼料')!.cat).toBe('family');
-    expect(sections(b).map((x) => x.cat)).toEqual(['food', 'power', 'medical', 'clothes', 'docs', 'family']);
+    expect(sections(b, DEFAULT_CATS).map((x) => x.cat)).toEqual(['food', 'power', 'medical', 'clothes', 'docs', 'family']);
   });
   test('saved items without a category get one from the checklist name', () => {
     const d = parseData(JSON.stringify({ bags: [{ id: 'b', items: [{ id: 'x', name: '口罩', qty: 1 }, { id: 'y', name: '自己的', qty: 1 }] }] }));
@@ -195,5 +202,42 @@ describe('drag across categories', () => {
     expect(end.map((i) => i.id)).toEqual(['b', 'a', 'p']);
     const fresh = moveTo(d, 'b1', 'b', 'docs', null).bags[0].items;
     expect(fresh.map((i) => `${i.id}:${i.cat}`)).toEqual(['a:food', 'p:power', 'b:docs']);
+  });
+});
+
+describe('custom categories', () => {
+  const two = () => data([item({ id: 'a', cat: 'food' }), item({ id: 'b', cat: 'power' })]);
+  test('add goes before other, rename, count', () => {
+    let d = addCat(two(), 'c1', '車用');
+    expect(d.cats.map((c) => c.id).slice(-2)).toEqual(['c1', 'other']);
+    d = renameCat(d, 'c1', '汽車');
+    expect(d.cats.find((c) => c.id === 'c1')!.name).toBe('汽車');
+    expect(countInCat(d, 'food')).toBe(1);
+  });
+  test('delete moves items to other; undo puts them back; other cannot be deleted', () => {
+    const d = two();
+    const gone = removeCat(d, 'food');
+    expect(gone.cats.some((c) => c.id === 'food')).toBe(false);
+    expect(gone.bags[0].items[0].cat).toBe('other');
+    const back = restoreCat(gone, { id: 'food', name: '飲水食物' }, 0, ['a']);
+    expect(back.cats[0].id).toBe('food');
+    expect(back.bags[0].items[0].cat).toBe('food');
+    expect(removeCat(d, 'other')).toBe(d);
+  });
+  test('reorder keeps other last', () => {
+    const d = two();
+    expect(moveCat(d, 0, 2).cats.map((c) => c.id).slice(0, 3)).toEqual(['power', 'medical', 'food']);
+    expect(moveCat(d, 0, d.cats.length - 1)).toBe(d);
+  });
+  test('saved categories: kept, other always last, unknown item categories go to other', () => {
+    const d = parseData(JSON.stringify({ cats: [{ id: 'x', name: '自訂' }], bags: [{ id: 'b', items: [{ id: 'i', name: 'n', qty: 1, cat: 'gone' }, { id: 'j', name: 'n', qty: 1, cat: 'x' }] }] }));
+    expect(d.cats).toEqual([{ id: 'x', name: '自訂' }, { id: 'other', name: '其他' }]);
+    expect(d.bags[0].items.map((i) => i.cat)).toEqual(['other', 'x']);
+    expect(parseData('{}').cats).toEqual(DEFAULT_CATS);
+  });
+  test('new bag after a checklist category was deleted', () => {
+    const cats = DEFAULT_CATS.filter((c) => c.id !== 'docs');
+    const b = makeBag('b', '家', '🏠', fam, id, cats);
+    expect(b.items.find((i) => i.name === '證件影本')!.cat).toBe('other');
   });
 });

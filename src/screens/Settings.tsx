@@ -3,7 +3,7 @@ import { C } from '../theme';
 import type { Data } from '../logic';
 import { Group, Row, Section, Title, s } from '../ui';
 
-export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest }: { data: Data; notifyOn: boolean; onAskNotify: () => void; onChecked: () => void; onTest: () => void }) {
+export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest, onCats }: { data: Data; notifyOn: boolean; onAskNotify: () => void; onChecked: () => void; onTest: () => void; onCats: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
       <Title>設定</Title>
@@ -17,6 +17,10 @@ export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest }: { d
         />
         <Row name="定期檢查" meta="每年 3/21、9/21（國家防災日）上午 9 點" last={!__DEV__} />
         {__DEV__ ? <Row name="傳送測試通知" meta="開發版才有：5 秒後通知，先回到主畫面" last onPress={onTest} right={<Text style={{ color: C.accent, fontSize: 16 }}>傳送</Text>} /> : null}
+      </Group>
+      <Section>物資</Section>
+      <Group>
+        <Row name="類別" meta={`${data.cats.length} 個類別`} last onPress={onCats} right={<Text style={{ color: C.sub, fontSize: 20 }}>›</Text>} />
       </Group>
       <Section>檢查</Section>
       <Group>

@@ -1,17 +1,20 @@
 /** Pure logic: data shapes, the built-in checklist, expiry and reminders. No React, no device APIs. */
 
-/** Item categories, in the order they are shown */
-export const CATS = [
-  { key: 'food', name: '飲水食物' },
-  { key: 'power', name: '照明通訊' },
-  { key: 'medical', name: '醫療衛生' },
-  { key: 'clothes', name: '衣物保暖' },
-  { key: 'docs', name: '證件現金' },
-  { key: 'family', name: '家人特別需要' },
-  { key: 'other', name: '其他' },
-] as const;
-export type Cat = (typeof CATS)[number]['key'];
-export const isCat = (v: unknown): v is Cat => CATS.some((c) => c.key === v);
+/** A category id. Categories are the person's own (shared by all bags); "other" always exists and is last */
+export type Cat = string;
+export type Category = { id: Cat; name: string };
+export const OTHER: Cat = 'other';
+
+/** Categories a new install starts with; the checklist below files its items under these ids */
+export const DEFAULT_CATS: Category[] = [
+  { id: 'food', name: '飲水食物' },
+  { id: 'power', name: '照明通訊' },
+  { id: 'medical', name: '醫療衛生' },
+  { id: 'clothes', name: '衣物保暖' },
+  { id: 'docs', name: '證件現金' },
+  { id: 'family', name: '家人特別需要' },
+  { id: OTHER, name: '其他' },
+];
 
 export type Item = {
   id: string;
@@ -30,9 +33,9 @@ export type Bag = { id: string; name: string; emoji: string; items: Item[] };
 export type Family = { adults: number; kids: number; baby: boolean; elder: boolean; pet: boolean; chronic: boolean };
 
 /** family: answers from the first launch, reused when making another bag */
-export type Data = { bags: Bag[]; unlocked: boolean; lastCheck: string | null; family: Family | null };
+export type Data = { bags: Bag[]; cats: Category[]; unlocked: boolean; lastCheck: string | null; family: Family | null };
 
-export const emptyData: Data = { bags: [], unlocked: false, lastCheck: null, family: null };
+export const emptyData: Data = { bags: [], cats: DEFAULT_CATS, unlocked: false, lastCheck: null, family: null };
 
 /** Bags allowed without the one-time purchase */
 export const FREE_BAGS = 1;
@@ -96,9 +99,11 @@ export function checklistFor(f: Family): { name: string; cat: Cat; emoji: string
   }));
 }
 
-export function makeBag(id: string, name: string, emoji: string, f: Family | null, newId: () => string): Bag {
+/** A new bag; checklist items whose category was deleted go to "other" */
+export function makeBag(id: string, name: string, emoji: string, f: Family | null, newId: () => string, cats: Category[]): Bag {
+  const has = (c: Cat) => cats.some((x) => x.id === c);
   const items: Item[] = f
-    ? checklistFor(f).map((e) => ({ id: newId(), name: e.name, cat: e.cat, emoji: e.emoji, unit: e.unit, qty: e.qty, expiry: null, photo: null }))
+    ? checklistFor(f).map((e) => ({ id: newId(), name: e.name, cat: has(e.cat) ? e.cat : OTHER, emoji: e.emoji, unit: e.unit, qty: e.qty, expiry: null, photo: null }))
     : [];
   return { id, name, emoji, items };
 }
@@ -246,7 +251,7 @@ export function parseData(text: string | null): Data {
             items: b.items.filter(isItem).map((i: any) => ({
               id: i.id,
               name: i.name,
-              cat: isCat(i.cat) ? i.cat : catByName(i.name),
+              cat: typeof i.cat === 'string' ? i.cat : catByName(i.name),
               emoji: String(i.emoji ?? '📦'),
               qty: i.qty,
               unit: String(i.unit ?? ''),
@@ -260,7 +265,15 @@ export function parseData(text: string | null): Data {
       f && typeof f.adults === 'number' && typeof f.kids === 'number'
         ? { adults: f.adults, kids: f.kids, baby: f.baby === true, elder: f.elder === true, pet: f.pet === true, chronic: f.chronic === true }
         : null;
-    return { bags, unlocked: v.unlocked === true, lastCheck: typeof v.lastCheck === 'string' ? v.lastCheck : null, family };
+    const saved: Category[] = Array.isArray(v.cats)
+      ? v.cats.filter((c: any) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.id !== OTHER).map((c: any) => ({ id: c.id, name: c.name }))
+      : DEFAULT_CATS.filter((c) => c.id !== OTHER);
+    const otherName = Array.isArray(v.cats) ? v.cats.find((c: any) => c && c.id === OTHER)?.name : undefined;
+    const cats = [...saved, { id: OTHER, name: typeof otherName === 'string' ? otherName : '其他' }];
+    // An item pointing at a category that no longer exists goes to "other"
+    const known = new Set(cats.map((c) => c.id));
+    for (const b of bags) for (const i of b.items) if (!known.has(i.cat)) i.cat = OTHER;
+    return { bags, cats, unlocked: v.unlocked === true, lastCheck: typeof v.lastCheck === 'string' ? v.lastCheck : null, family };
   } catch {
     return emptyData;
   }
@@ -285,14 +298,58 @@ export const ICONS = [
 
 /** Category of a checklist item by name; anything else is "other" */
 export function catByName(name: string): Cat {
-  return CHECKLIST.find((x) => x.name === name)?.cat ?? 'other';
+  return CHECKLIST.find((x) => x.name === name)?.cat ?? OTHER;
 }
 
 export type Section = { cat: Cat; name: string; items: Item[] };
 
-/** A bag's items grouped by category in CATS order, keeping each item's order within the bag; empty groups left out */
-export function sections(bag: Bag): Section[] {
-  return CATS.map((c) => ({ cat: c.key as Cat, name: c.name, items: bag.items.filter((i) => i.cat === c.key) })).filter((x) => x.items.length);
+/** A bag's items grouped in category order, keeping each item's order within the bag; empty groups left out */
+export function sections(bag: Bag, cats: Category[]): Section[] {
+  return cats.map((c) => ({ cat: c.id, name: c.name, items: bag.items.filter((i) => i.cat === c.id) })).filter((x) => x.items.length);
+}
+
+/** Items in a category across all bags */
+export function countInCat(d: Data, cat: Cat): number {
+  return d.bags.reduce((n, b) => n + b.items.filter((i) => i.cat === cat).length, 0);
+}
+
+/** Add a category just before "other" */
+export function addCat(d: Data, id: Cat, name: string): Data {
+  const n = d.cats.length - 1;
+  return { ...d, cats: [...d.cats.slice(0, n), { id, name }, ...d.cats.slice(n)] };
+}
+
+export function renameCat(d: Data, id: Cat, name: string): Data {
+  return { ...d, cats: d.cats.map((c) => (c.id === id ? { ...c, name } : c)) };
+}
+
+/** Delete a category; its items move to "other". "other" itself cannot be deleted */
+export function removeCat(d: Data, id: Cat): Data {
+  if (id === OTHER) return d;
+  return {
+    ...d,
+    cats: d.cats.filter((c) => c.id !== id),
+    bags: d.bags.map((b) => ({ ...b, items: b.items.map((i) => (i.cat === id ? { ...i, cat: OTHER } : i)) })),
+  };
+}
+
+/** Undo a delete: put the category back at its place and its items back in it */
+export function restoreCat(d: Data, cat: Category, index: number, itemIds: string[]): Data {
+  if (d.cats.some((c) => c.id === cat.id)) return d;
+  const cats = [...d.cats];
+  cats.splice(Math.min(index, cats.length - 1), 0, cat);
+  const ids = new Set(itemIds);
+  return { ...d, cats, bags: d.bags.map((b) => ({ ...b, items: b.items.map((i) => (ids.has(i.id) ? { ...i, cat: cat.id } : i)) })) };
+}
+
+/** Reorder categories; "other" stays last */
+export function moveCat(d: Data, from: number, to: number): Data {
+  const last = d.cats.length - 1;
+  if (from === to || from < 0 || from >= last || to < 0 || to >= last) return d;
+  const cats = [...d.cats];
+  const [c] = cats.splice(from, 1);
+  cats.splice(to, 0, c);
+  return { ...d, cats };
 }
 
 /** Whether a group needs attention: something expired, expiring soon, or an expiring item with no date yet */
@@ -330,7 +387,7 @@ export type FlatRow = { key: string; head: boolean; cat: Cat; height: number };
 
 /**
  * Where a dragged row lands. Returns the insertion position among the other rows (the dragged one taken out),
- * never before the first heading. Rows are laid out top to bottom with their heights.
+ * never before the first heading when the list starts with one. Rows are laid out top to bottom with their heights.
  */
 export function flatDrop(rows: FlatRow[], from: number, dy: number): number {
   'worklet';
@@ -345,7 +402,7 @@ export function flatDrop(rows: FlatRow[], from: number, dy: number): number {
     if (j !== from && y + rows[j].height / 2 < center) t++;
     y += rows[j].height;
   }
-  return Math.max(1, t);
+  return Math.max(rows[0].head ? 1 : 0, t);
 }
 
 /** Category and the item to go before, for an insertion position from flatDrop */

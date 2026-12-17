@@ -3,12 +3,13 @@ import { Pressable, Text, View } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { DragList, HEAD_H, ROW_H } from '../DragList';
 import { C } from '../theme';
-import { dropTarget, daysLeft, expiresByName, needsAttention, sections, type Bag, type Cat, type FlatRow, type Item } from '../logic';
+import { dropTarget, daysLeft, expiresByName, needsAttention, sections, type Bag, type Cat, type Category, type FlatRow, type Item } from '../logic';
 import { DaysTag, Group, NavBar, Row, Section, Tag, s } from '../ui';
 
 /** One bag: items that need a date first, then the rest by name order of the checklist */
 export function BagDetail({
   bag,
+  cats,
   onBack,
   onOpen,
   onAdd,
@@ -17,6 +18,7 @@ export function BagDetail({
   onMove,
 }: {
   bag: Bag;
+  cats: Category[];
   onBack: () => void;
   onOpen: (i: Item) => void;
   onAdd: (cat?: Cat) => void;
@@ -24,7 +26,7 @@ export function BagDetail({
   onDeleteItem: (i: Item) => void;
   onMove: (itemId: string, cat: Cat, beforeId: string | null) => void;
 }) {
-  const groups = sections(bag);
+  const groups = sections(bag, cats);
   // Groups that need attention start open, the rest closed; opening or closing lasts while the page is shown
   const [open, setOpen] = useState<Partial<Record<Cat, boolean>>>({});
   const isOpen = (cat: Cat, items: Item[]) => open[cat] ?? needsAttention(items);
@@ -70,9 +72,9 @@ export function BagDetail({
                     accessibilityLabel={g.name}
                     onPress={() => setOpen({ ...open, [g.cat]: !shown })}
                     hitSlop={8}
-                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}
+                    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36 }}
                   >
-                    <Text style={{ fontSize: 13, color: C.sub, width: 12 }}>{shown ? '▾' : '▸'}</Text>
+                    <Text style={{ fontSize: 24, lineHeight: 26, color: C.accent, width: 20, textAlign: 'center', transform: [{ rotate: shown ? '90deg' : '0deg' }] }}>›</Text>
                     <Text style={{ fontSize: 17, fontWeight: '700' }}>{g.name}</Text>
                   </Pressable>
                   {shown ? (
@@ -102,7 +104,6 @@ export function BagDetail({
             }}
           />
         ) : null}
-        {bag.items.length > 1 ? <Text style={[s.sec, { textAlign: 'center' }]}>左滑刪除・長按拖曳調整順序</Text> : null}
         <Group style={{ marginTop: 28 }}>
           <Row name="刪除這個防災包" last onPress={onDelete} right={null} />
         </Group>

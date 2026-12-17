@@ -4,7 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { C } from './src/theme';
-import { emptyData, makeBag, moveTo, removeItem, restoreItem, updateItem, type Bag, type Cat, type Data, type Family, type Item } from './src/logic';
+import { addCat, emptyData, makeBag, moveCat, moveTo, removeCat, removeItem, renameCat, restoreCat, restoreItem, updateItem, type Bag, type Cat, type Data, type Family, type Item } from './src/logic';
+import { Categories } from './src/screens/Categories';
+import { CatEdit } from './src/screens/CatEdit';
 import { dropPhoto, keepPhoto, loadData, saveData } from './src/store';
 import { askPermission, permissionGranted, reschedule, sendTest } from './src/notify';
 import { Onboarding } from './src/screens/Onboarding';
@@ -18,7 +20,7 @@ import { Settings } from './src/screens/Settings';
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 type Tab = 'soon' | 'bags' | 'settings';
-type Page = { kind: 'bag'; bagId: string } | { kind: 'item'; bagId: string; itemId: string | null; from: Tab | 'bag'; cat?: Cat } | { kind: 'newBag' } | null;
+type Page = { kind: 'bag'; bagId: string } | { kind: 'item'; bagId: string; itemId: string | null; from: Tab | 'bag'; cat?: Cat } | { kind: 'newBag' } | { kind: 'cats' } | { kind: 'catEdit'; catId: Cat | null } | null;
 
 export default function App() {
   return (
@@ -86,7 +88,7 @@ function Main() {
     return (
       <Onboarding
         onDone={async (f: Family) => {
-          commit({ ...data, family: f, bags: [makeBag(newId(), '家裡的防災包', '🏠', f, newId)] });
+          commit({ ...data, family: f, bags: [makeBag(newId(), '家裡的防災包', '🏠', f, newId, data.cats)] });
           setTab('bags');
           setNotifyOn(await askPermission());
         }}
@@ -119,6 +121,7 @@ function Main() {
     body = (
       <BagDetail
         bag={bag}
+        cats={data.cats}
         onBack={() => setPage(null)}
         onOpen={(i) => setPage({ kind: 'item', bagId: bag.id, itemId: i.id, from: 'bag' })}
         onAdd={(cat) => setPage({ kind: 'item', bagId: bag.id, itemId: null, from: 'bag', cat })}
@@ -144,6 +147,12 @@ function Main() {
         item={item}
         isNew={!existing}
         hint={qtyHint(item.name, data.family)}
+        cats={data.cats}
+        onAddCat={(name) => {
+          const id = newId();
+          commit(addCat(data, id, name));
+          return id;
+        }}
         onCancel={back}
         onSave={(next, newPhoto) => {
           const saved = newPhoto ? { ...next, photo: keepPhoto(newPhoto, next.id) } : next;
@@ -158,13 +167,53 @@ function Main() {
         }}
       />
     );
+  } else if (page?.kind === 'cats') {
+    body = (
+      <Categories
+        data={data}
+        onBack={() => setPage(null)}
+        onAdd={() => setPage({ kind: 'catEdit', catId: null })}
+        onEdit={(id) => setPage({ kind: 'catEdit', catId: id })}
+        onMove={(from, to) => commit(moveCat(data, from, to))}
+        onDelete={(id) => {
+          const index = data.cats.findIndex((c) => c.id === id);
+          const cat = data.cats[index];
+          const itemIds = data.bags.flatMap((b) => b.items.filter((i) => i.cat === id).map((i) => i.id));
+          const after = removeCat(data, id);
+          commit(after);
+          showUndo(
+            `已刪除「${cat.name}」${itemIds.length ? `，${itemIds.length} 樣移到其他` : ''}`,
+            () =>
+              setData((cur) => {
+                const d = restoreCat(cur ?? after, cat, index, itemIds);
+                saveData(d);
+                return d;
+              }),
+            () => {},
+          );
+        }}
+      />
+    );
+  } else if (page?.kind === 'catEdit') {
+    const cat = page.catId ? data.cats.find((c) => c.id === page.catId) : undefined;
+    body = (
+      <CatEdit
+        name={cat?.name ?? ''}
+        isNew={!cat}
+        onBack={() => setPage({ kind: 'cats' })}
+        onSave={(name) => {
+          commit(cat ? renameCat(data, cat.id, name) : addCat(data, newId(), name));
+          setPage({ kind: 'cats' });
+        }}
+      />
+    );
   } else if (page?.kind === 'newBag') {
     body = (
       <NewBag
         hasFamily={!!data.family}
         onBack={() => setPage(null)}
         onCreate={(name, emoji, useList) => {
-          const bag = makeBag(newId(), name, emoji, useList ? data.family : null, newId);
+          const bag = makeBag(newId(), name, emoji, useList ? data.family : null, newId, data.cats);
           commit({ ...data, bags: [...data.bags, bag] });
           setPage({ kind: 'bag', bagId: bag.id });
         }}
@@ -188,6 +237,7 @@ function Main() {
         notifyOn={notifyOn}
         onAskNotify={async () => setNotifyOn(await askPermission())}
         onChecked={() => commit({ ...data, lastCheck: today() })}
+        onCats={() => setPage({ kind: 'cats' })}
         onTest={async () => {
           const ok = await sendTest();
           setNotifyOn(ok);
