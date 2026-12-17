@@ -3,13 +3,11 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import { C } from '../theme';
 import { Button, Group, NavBar, Row, Section, Switch, s } from '../ui';
 
-const PRESETS = [
-  { name: '車上的防災包', emoji: '🚗' },
-  { name: '公司的防災包', emoji: '🏢' },
-  { name: '爸媽家的防災包', emoji: '👴' },
-];
+import { PLACES, type Place } from '../logic';
 
-export function NewBag({ hasFamily, onBack, onCreate }: { hasFamily: boolean; onBack: () => void; onCreate: (name: string, emoji: string, useList: boolean) => void }) {
+const PRESETS = PLACES;
+
+export function NewBag({ hasFamily, onBack, onCreate }: { hasFamily: boolean; onBack: () => void; onCreate: (name: string, emoji: string, useList: boolean, place?: Place) => void }) {
   const [pick, setPick] = useState(0);
   const [custom, setCustom] = useState('');
   const [useList, setUseList] = useState(true);
@@ -21,7 +19,7 @@ export function NewBag({ hasFamily, onBack, onCreate }: { hasFamily: boolean; on
         <Section>放在哪裡</Section>
         <Group>
           {PRESETS.map((p, i) => (
-            <Row key={p.name} icon={p.emoji} name={p.name} onPress={() => setPick(i)} right={pick === i ? <Text style={{ color: C.accent, fontSize: 18 }}>✓</Text> : null} />
+            <Row key={p.name} icon={p.emoji} name={p.name} meta={`${p.label}建議清單`} onPress={() => setPick(i)} right={pick === i ? <Text style={{ color: C.accent, fontSize: 18 }}>✓</Text> : null} />
           ))}
           <Row icon="🎒" name="其他" last onPress={() => setPick(PRESETS.length)} right={isCustom ? <Text style={{ color: C.accent, fontSize: 18 }}>✓</Text> : null} />
         </Group>
@@ -30,7 +28,7 @@ export function NewBag({ hasFamily, onBack, onCreate }: { hasFamily: boolean; on
             <TextInput value={custom} onChangeText={setCustom} placeholder="名稱，例如：學校的防災包" autoFocus style={{ fontSize: 17, padding: 14 }} />
           </Group>
         ) : null}
-        {hasFamily ? (
+        {hasFamily && isCustom ? (
           <>
             <Section>內容</Section>
             <Group>
@@ -42,8 +40,8 @@ export function NewBag({ hasFamily, onBack, onCreate }: { hasFamily: boolean; on
           style={{ marginTop: 28 }}
           title="新增"
           onPress={() => {
-            const p = isCustom ? { name: custom.trim() || '防災包', emoji: '🎒' } : PRESETS[pick];
-            onCreate(p.name, p.emoji, hasFamily && useList);
+            if (!isCustom) return onCreate(PRESETS[pick].name, PRESETS[pick].emoji, true, PRESETS[pick]);
+            onCreate(custom.trim() || '防災包', '🎒', hasFamily && useList);
           }}
         />
         <Text style={[s.sec, { textAlign: 'center' }]}> </Text>

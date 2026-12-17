@@ -67,15 +67,24 @@ await p.getByText('快過期').last().click(); await p.waitForTimeout(500);
 await p.screenshot({ path: out + '6-soon.png' });
 await p.getByText('防災包').last().click(); await p.waitForTimeout(300);
 await p.screenshot({ path: out + '7-locked.png' });
-// Unlock (the web preview unlocks without a store), then a second bag can be added
-await p.getByText(/買斷$/).first().click(); await p.waitForTimeout(400);
+// Place slots: the car kit's list can be previewed; creating it needs the purchase (the web preview unlocks without a store)
+await p.getByText('車上', { exact: true }).click(); await p.waitForTimeout(400);
+await p.screenshot({ path: out + '7a-place.png' });
+const preview = await p.getByText('三角警示牌', { exact: true }).count();
+await p.getByText(/買斷後建立$/).click(); await p.waitForTimeout(400);
 await p.screenshot({ path: out + '7b-unlock.png' });
 await p.getByText(/^NT\$30 買斷$/).click(); await p.waitForTimeout(400);
 const bought = await p.getByText('已買斷', { exact: true }).count();
 await p.getByText('好', { exact: true }).click(); await p.waitForTimeout(400);
 const canAdd = await p.getByText('新增防災包', { exact: true }).count();
-console.log(JSON.stringify({ bought, canAdd }));
-if (bought !== 1 || canAdd !== 1) process.exitCode = 1;
+await p.getByText('車上', { exact: true }).click(); await p.waitForTimeout(400);
+await p.getByText('建立這個防災包', { exact: true }).click(); await p.waitForTimeout(500);
+const carKit = await p.getByText('車上的防災包', { exact: true }).count() && await p.getByText('三角警示牌', { exact: true }).count();
+await p.getByText('返回').first().click(); await p.waitForTimeout(400);
+const slotGone = (await p.getByText('車上', { exact: true }).count()) === 0;
+await p.screenshot({ path: out + '7c-bags.png' });
+console.log(JSON.stringify({ preview, bought, canAdd, carKit, slotGone }));
+if (!preview || bought !== 1 || canAdd !== 1 || !carKit || !slotGone) process.exitCode = 1;
 
 await p.getByText('設定').last().click(); await p.waitForTimeout(300);
 await p.screenshot({ path: out + '8-settings.png' });

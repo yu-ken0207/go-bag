@@ -4,7 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { C } from './src/theme';
-import { addCat, emptyData, makeBag, moveCat, moveTo, removeCat, removeItem, renameCat, restoreCat, restoreItem, updateItem, type Bag, type Cat, type Data, type Family, type Item } from './src/logic';
+import { addCat, canAddBag, emptyData, makeBag, makePlaceBag, moveCat, moveTo, removeCat, removeItem, renameCat, restoreCat, restoreItem, updateItem, type Bag, type Cat, type Data, type Family, type Item, type Place } from './src/logic';
 import { Categories } from './src/screens/Categories';
 import { CatEdit } from './src/screens/CatEdit';
 import { Unlock } from './src/screens/Unlock';
@@ -17,12 +17,13 @@ import { Bags } from './src/screens/Bags';
 import { BagDetail } from './src/screens/BagDetail';
 import { ItemEdit, qtyHint } from './src/screens/ItemEdit';
 import { NewBag } from './src/screens/NewBag';
+import { PlacePreview } from './src/screens/PlacePreview';
 import { Settings } from './src/screens/Settings';
 
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
 type Tab = 'soon' | 'bags' | 'settings';
-type Page = { kind: 'bag'; bagId: string } | { kind: 'item'; bagId: string; itemId: string | null; from: Tab | 'bag'; cat?: Cat } | { kind: 'newBag' } | { kind: 'cats' } | { kind: 'unlock' } | { kind: 'catEdit'; catId: Cat | null } | null;
+type Page = { kind: 'bag'; bagId: string } | { kind: 'item'; bagId: string; itemId: string | null; from: Tab | 'bag'; cat?: Cat } | { kind: 'newBag' } | { kind: 'place'; place: Place } | { kind: 'cats' } | { kind: 'unlock' } | { kind: 'catEdit'; catId: Cat | null } | null;
 
 export default function App() {
   return (
@@ -226,13 +227,29 @@ function Main() {
         }}
       />
     );
+  } else if (page?.kind === 'place') {
+    const place = page.place;
+    body = (
+      <PlacePreview
+        place={place}
+        cats={data.cats}
+        can={canAddBag(data)}
+        onBack={() => setPage(null)}
+        onUnlock={() => setPage({ kind: 'unlock' })}
+        onCreate={() => {
+          const bag = makePlaceBag(newId(), place, newId, data.cats);
+          commit({ ...data, bags: [...data.bags, bag] });
+          setPage({ kind: 'bag', bagId: bag.id });
+        }}
+      />
+    );
   } else if (page?.kind === 'newBag') {
     body = (
       <NewBag
         hasFamily={!!data.family}
         onBack={() => setPage(null)}
-        onCreate={(name, emoji, useList) => {
-          const bag = makeBag(newId(), name, emoji, useList ? data.family : null, newId, data.cats);
+        onCreate={(name, emoji, useList, place) => {
+          const bag = place ? makePlaceBag(newId(), place, newId, data.cats) : makeBag(newId(), name, emoji, useList ? data.family : null, newId, data.cats);
           commit({ ...data, bags: [...data.bags, bag] });
           setPage({ kind: 'bag', bagId: bag.id });
         }}
@@ -246,7 +263,7 @@ function Main() {
         data={data}
         onOpen={(b) => setPage({ kind: 'bag', bagId: b.id })}
         onAdd={() => setPage({ kind: 'newBag' })}
-        onUnlock={() => setPage({ kind: 'unlock' })}
+        onPlace={(place) => setPage({ kind: 'place', place })}
       />
     );
   } else {

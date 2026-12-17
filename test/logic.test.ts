@@ -241,3 +241,20 @@ describe('custom categories', () => {
     expect(b.items.find((i) => i.name === '證件影本')!.cat).toBe('other');
   });
 });
+
+describe('place kits', () => {
+  const { PLACES, placeList, makePlaceBag, missingPlaces, emptyData, DEFAULT_CATS } = require('../src/logic');
+  test('each place has its own list', () => {
+    expect(placeList('car')).toHaveLength(12);
+    expect(placeList('office')).toHaveLength(10);
+    expect(placeList('parents').map((e: any) => e.name)).toEqual(expect.arrayContaining(['老花眼鏡', '藥單影本']));
+    expect(placeList('car').map((e: any) => e.name)).toContain('三角警示牌');
+  });
+  test('a place disappears from the slots once its kit exists', () => {
+    let n = 0;
+    const bag = makePlaceBag('b1', PLACES[0], () => `i${n++}`, DEFAULT_CATS);
+    expect(bag.items).toHaveLength(12);
+    expect(missingPlaces({ ...emptyData, bags: [bag] }).map((p: any) => p.id)).toEqual(['office', 'parents']);
+    expect(missingPlaces(emptyData)).toHaveLength(3);
+  });
+});

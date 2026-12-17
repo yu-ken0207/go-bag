@@ -100,6 +100,60 @@ export function checklistFor(f: Family): { name: string; cat: Cat; emoji: string
 }
 
 /** A new bag; checklist items whose category was deleted go to "other" */
+/** Kits for other places, shown as empty slots on the bags tab: the household is not always at home */
+export type PlaceId = 'car' | 'office' | 'parents';
+export type Place = { id: PlaceId; name: string; short: string; emoji: string; label: string };
+export const PLACES: Place[] = [
+  { id: 'car', name: '車上的防災包', short: '車上', emoji: '🚗', label: '車用' },
+  { id: 'office', name: '公司的防災包', short: '公司', emoji: '🏢', label: '辦公室' },
+  { id: 'parents', name: '爸媽家的防災包', short: '爸媽家', emoji: '👵', label: '長輩' },
+];
+
+/** Suggested lists (not the National Fire Agency's, which covers the home bag only) */
+const CAR_LIST: Entry[] = [
+  { name: '三角警示牌', cat: 'power', emoji: '⚠️', unit: '個', fixed: 1, expires: false },
+  { name: '反光背心', cat: 'clothes', emoji: '🦺', unit: '件', fixed: 1, expires: false },
+  { name: '救車線', cat: 'power', emoji: '🔌', unit: '組', fixed: 1, expires: false },
+  { name: '手電筒', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
+  { name: '車充或行動電源', cat: 'power', emoji: '🔋', unit: '個', fixed: 1, expires: false },
+  { name: '瓶裝水 600ml', cat: 'food', emoji: '💧', unit: '瓶', fixed: 4, expires: true },
+  { name: '乾糧（餅乾、罐頭）', cat: 'food', emoji: '🥫', unit: '份', fixed: 4, expires: true },
+  { name: '保暖毯', cat: 'clothes', emoji: '🧣', unit: '件', fixed: 1, expires: false },
+  { name: '輕便雨衣', cat: 'clothes', emoji: '🧥', unit: '件', fixed: 2, expires: false },
+  { name: '急救包', cat: 'medical', emoji: '🩹', unit: '組', fixed: 1, expires: true },
+  { name: '擊破器（破窗、割安全帶）', cat: 'power', emoji: '🔨', unit: '個', fixed: 1, expires: false },
+  { name: '衛生紙', cat: 'medical', emoji: '🧻', unit: '包', fixed: 1, expires: false },
+];
+const OFFICE_LIST: Entry[] = [
+  { name: '平底鞋或運動鞋', cat: 'clothes', emoji: '👟', unit: '雙', fixed: 1, expires: false },
+  { name: '瓶裝水 600ml', cat: 'food', emoji: '💧', unit: '瓶', fixed: 3, expires: true },
+  { name: '乾糧（餅乾、罐頭）', cat: 'food', emoji: '🥫', unit: '份', fixed: 2, expires: true },
+  { name: '手電筒', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
+  { name: '口罩', cat: 'medical', emoji: '😷', unit: '個', fixed: 3, expires: true },
+  { name: '個人常備藥', cat: 'medical', emoji: '💊', unit: '份', fixed: 1, expires: true },
+  { name: '行動電源', cat: 'power', emoji: '🔌', unit: '個', fixed: 1, expires: false },
+  { name: '哨子', cat: 'power', emoji: '📯', unit: '個', fixed: 1, expires: false },
+  { name: '輕便雨衣或薄外套', cat: 'clothes', emoji: '🧥', unit: '件', fixed: 1, expires: false },
+  { name: '證件影本', cat: 'docs', emoji: '🪪', unit: '份', fixed: 1, expires: false },
+];
+const PARENTS: Family = { adults: 2, kids: 0, baby: false, elder: true, pet: false, chronic: true };
+
+export function placeList(id: PlaceId): { name: string; cat: Cat; emoji: string; unit: string; qty: number; expires: boolean }[] {
+  if (id === 'parents') return checklistFor(PARENTS);
+  return (id === 'car' ? CAR_LIST : OFFICE_LIST).map((e) => ({ name: e.name, cat: e.cat, emoji: e.emoji, unit: e.unit, qty: e.fixed ?? 1, expires: e.expires }));
+}
+
+export function makePlaceBag(id: string, place: Place, newId: () => string, cats: Category[]): Bag {
+  const has = (c: Cat) => cats.some((x) => x.id === c);
+  const items: Item[] = placeList(place.id).map((e) => ({ id: newId(), name: e.name, cat: has(e.cat) ? e.cat : OTHER, emoji: e.emoji, unit: e.unit, qty: e.qty, expiry: null, photo: null }));
+  return { id, name: place.name, emoji: place.emoji, items };
+}
+
+/** Places that don't have a kit yet (matched by name, so a renamed kit brings its slot back) */
+export function missingPlaces(d: Data): Place[] {
+  return PLACES.filter((p) => !d.bags.some((b) => b.name === p.name));
+}
+
 export function makeBag(id: string, name: string, emoji: string, f: Family | null, newId: () => string, cats: Category[]): Bag {
   const has = (c: Cat) => cats.some((x) => x.id === c);
   const items: Item[] = f
