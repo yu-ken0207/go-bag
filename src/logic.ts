@@ -1,0 +1,246 @@
+/** Pure logic: data shapes, the built-in checklist, expiry and reminders. No React, no device APIs. */
+
+export type Item = {
+  id: string;
+  name: string;
+  emoji: string;
+  qty: number;
+  unit: string;
+  /** "YYYY-MM"; the item expires at the end of that month. null = does not expire */
+  expiry: string | null;
+  photo: string | null;
+};
+
+export type Bag = { id: string; name: string; emoji: string; items: Item[] };
+
+export type Family = { adults: number; kids: number; baby: boolean; elder: boolean; pet: boolean; chronic: boolean };
+
+/** family: answers from the first launch, reused when making another bag */
+export type Data = { bags: Bag[]; unlocked: boolean; lastCheck: string | null; family: Family | null };
+
+export const emptyData: Data = { bags: [], unlocked: false, lastCheck: null, family: null };
+
+/** Bags allowed without the one-time purchase */
+export const FREE_BAGS = 1;
+
+export function canAddBag(d: Data): boolean {
+  return d.unlocked || d.bags.length < FREE_BAGS;
+}
+
+type Entry = {
+  name: string;
+  emoji: string;
+  unit: string;
+  /** Quantity per person (adults + kids) or a fixed quantity */
+  perPerson?: number;
+  fixed?: number;
+  expires: boolean;
+  when?: keyof Pick<Family, 'baby' | 'elder' | 'pet' | 'chronic'>;
+};
+
+/**
+ * Based on the emergency bag list published by Taiwan's National Fire Agency and reprinted by local governments
+ * (3 liters of water per person, food for 3 days, plus extras for babies, elders and pets). Quantities are a starting point.
+ */
+export const CHECKLIST: Entry[] = [
+  { name: '瓶裝水 600ml', emoji: '💧', unit: '瓶', perPerson: 5, expires: true },
+  { name: '乾糧（餅乾、罐頭）', emoji: '🥫', unit: '份', perPerson: 3, expires: true },
+  { name: '手電筒', emoji: '🔦', unit: '支', fixed: 1, expires: false },
+  { name: '電池', emoji: '🔋', unit: '顆', fixed: 4, expires: true },
+  { name: '收音機', emoji: '📻', unit: '台', fixed: 1, expires: false },
+  { name: '行動電源', emoji: '🔌', unit: '個', fixed: 1, expires: false },
+  { name: '急救包', emoji: '🩹', unit: '組', fixed: 1, expires: true },
+  { name: '哨子', emoji: '📯', unit: '個', perPerson: 1, expires: false },
+  { name: '口罩', emoji: '😷', unit: '個', perPerson: 3, expires: true },
+  { name: '輕便雨衣', emoji: '🧥', unit: '件', perPerson: 1, expires: false },
+  { name: '保暖衣物或毯子', emoji: '🧣', unit: '件', perPerson: 1, expires: false },
+  { name: '衛生紙、濕紙巾', emoji: '🧻', unit: '包', fixed: 2, expires: true },
+  { name: '工作手套', emoji: '🧤', unit: '雙', perPerson: 1, expires: false },
+  { name: '小額現金', emoji: '💵', unit: '份', fixed: 1, expires: false },
+  { name: '證件影本', emoji: '🪪', unit: '份', fixed: 1, expires: false },
+  { name: '奶粉', emoji: '🍼', unit: '罐', fixed: 1, expires: true, when: 'baby' },
+  { name: '尿布', emoji: '👶', unit: '片', fixed: 10, expires: false, when: 'baby' },
+  { name: '老花眼鏡', emoji: '👓', unit: '副', fixed: 1, expires: false, when: 'elder' },
+  { name: '成人紙尿褲', emoji: '🩲', unit: '片', fixed: 6, expires: false, when: 'elder' },
+  { name: '寵物飼料', emoji: '🐾', unit: '包', fixed: 1, expires: true, when: 'pet' },
+  { name: '牽繩、外出籠', emoji: '🐕', unit: '組', fixed: 1, expires: false, when: 'pet' },
+  { name: '常備藥（7 天份）', emoji: '💊', unit: '份', fixed: 1, expires: true, when: 'chronic' },
+  { name: '藥單影本', emoji: '📄', unit: '份', fixed: 1, expires: false, when: 'chronic' },
+];
+
+/** Entries that apply to this family, with quantities worked out */
+export function checklistFor(f: Family): { name: string; emoji: string; unit: string; qty: number; expires: boolean }[] {
+  const people = Math.max(1, f.adults + f.kids);
+  return CHECKLIST.filter((e) => !e.when || f[e.when]).map((e) => ({
+    name: e.name,
+    emoji: e.emoji,
+    unit: e.unit,
+    qty: e.perPerson ? e.perPerson * people : (e.fixed ?? 1),
+    expires: e.expires,
+  }));
+}
+
+export function makeBag(id: string, name: string, emoji: string, f: Family | null, newId: () => string): Bag {
+  const items: Item[] = f
+    ? checklistFor(f).map((e) => ({ id: newId(), name: e.name, emoji: e.emoji, unit: e.unit, qty: e.qty, expiry: null, photo: null }))
+    : [];
+  return { id, name, emoji, items };
+}
+
+/** Expiry month "YYYY-MM" to the last day of that month (local time) */
+export function expiryDate(ym: string): Date {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m, 0);
+}
+
+function startOfDay(d: Date): number {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+}
+
+/** Whole days from today until the expiry day; negative once past it */
+export function daysLeft(ym: string, now = new Date()): number {
+  return Math.round((startOfDay(expiryDate(ym)) - startOfDay(now)) / 86400000);
+}
+
+export type Status = 'expired' | 'soon' | 'ok' | 'unset' | 'never';
+
+/** Within this many days counts as "soon" */
+export const SOON_DAYS = 30;
+
+export function status(item: Item, expires: boolean, now = new Date()): Status {
+  if (!item.expiry) return expires ? 'unset' : 'never';
+  const d = daysLeft(item.expiry, now);
+  if (d < 0) return 'expired';
+  if (d <= SOON_DAYS) return 'soon';
+  return 'ok';
+}
+
+export type Dated = { item: Item; bag: Bag; days: number };
+
+/** Every item with an expiry month, earliest first */
+export function byExpiry(d: Data, now = new Date()): Dated[] {
+  const out: Dated[] = [];
+  for (const bag of d.bags) for (const item of bag.items) if (item.expiry) out.push({ item, bag, days: daysLeft(item.expiry, now) });
+  return out.sort((a, b) => a.days - b.days);
+}
+
+export function soonCount(d: Data, now = new Date()): number {
+  return byExpiry(d, now).filter((x) => x.days <= SOON_DAYS).length;
+}
+
+export function soonInBag(bag: Bag, now = new Date()): number {
+  return bag.items.filter((i) => i.expiry && daysLeft(i.expiry, now) <= SOON_DAYS).length;
+}
+
+/** Text for the days-left tag */
+export function daysLabel(days: number, ym: string): string {
+  if (days < 0) return '已過期';
+  if (days === 0) return '今天到期';
+  if (days <= SOON_DAYS) return `剩 ${days} 天`;
+  const [y, m] = ym.split('-');
+  return `${y}/${Number(m)}`;
+}
+
+export type Reminder = { id: string; at: Date; title: string; body: string };
+
+export const REMIND_BEFORE = [30, 7];
+
+/** iOS keeps at most 64 pending local notifications; leave room for the two yearly check reminders */
+export const MAX_REMINDERS = 60;
+
+/** Expiry reminders still in the future, 09:00 on the day, earliest first, capped */
+export function expiryReminders(d: Data, now = new Date()): Reminder[] {
+  const out: Reminder[] = [];
+  for (const bag of d.bags)
+    for (const item of bag.items) {
+      if (!item.expiry) continue;
+      const end = expiryDate(item.expiry);
+      for (const before of REMIND_BEFORE) {
+        const at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - before, 9, 0, 0);
+        if (at.getTime() <= now.getTime()) continue;
+        out.push({
+          id: `${item.id}-${before}`,
+          at,
+          title: `${item.name}再 ${before} 天過期`,
+          body: `${bag.name}・先拿出來吃掉或用掉，再補新的`,
+        });
+      }
+    }
+  return out.sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, MAX_REMINDERS);
+}
+
+/** Twice-a-year check: 9/21 (National Disaster Prevention Day) and 3/21 */
+export const CHECK_DAYS = [
+  { month: 9, day: 21 },
+  { month: 3, day: 21 },
+];
+
+/** Change one item in one bag, returning new data */
+export function updateItem(d: Data, bagId: string, item: Item): Data {
+  return {
+    ...d,
+    bags: d.bags.map((b) =>
+      b.id !== bagId
+        ? b
+        : { ...b, items: b.items.some((i) => i.id === item.id) ? b.items.map((i) => (i.id === item.id ? item : i)) : [...b.items, item] },
+    ),
+  };
+}
+
+export function removeItem(d: Data, bagId: string, itemId: string): Data {
+  return { ...d, bags: d.bags.map((b) => (b.id !== bagId ? b : { ...b, items: b.items.filter((i) => i.id !== itemId) })) };
+}
+
+/** Put an item back where it was (undo after delete) */
+export function restoreItem(d: Data, bagId: string, item: Item, index: number): Data {
+  return {
+    ...d,
+    bags: d.bags.map((b) => {
+      if (b.id !== bagId || b.items.some((i) => i.id === item.id)) return b;
+      const items = [...b.items];
+      items.splice(Math.min(index, items.length), 0, item);
+      return { ...b, items };
+    }),
+  };
+}
+
+/** Read saved JSON; anything broken falls back to empty data */
+export function parseData(text: string | null): Data {
+  if (!text) return emptyData;
+  try {
+    const v = JSON.parse(text);
+    const isItem = (i: any) => i && typeof i.id === 'string' && typeof i.name === 'string' && typeof i.qty === 'number';
+    const bags: Bag[] = Array.isArray(v.bags)
+      ? v.bags
+          .filter((b: any) => b && typeof b.id === 'string' && Array.isArray(b.items))
+          .map((b: any) => ({
+            id: b.id,
+            name: String(b.name ?? ''),
+            emoji: String(b.emoji ?? '🎒'),
+            items: b.items.filter(isItem).map((i: any) => ({
+              id: i.id,
+              name: i.name,
+              emoji: String(i.emoji ?? '📦'),
+              qty: i.qty,
+              unit: String(i.unit ?? ''),
+              expiry: typeof i.expiry === 'string' && /^\d{4}-\d{2}$/.test(i.expiry) ? i.expiry : null,
+              photo: typeof i.photo === 'string' ? i.photo : null,
+            })),
+          }))
+      : [];
+    const f = v.family;
+    const family: Family | null =
+      f && typeof f.adults === 'number' && typeof f.kids === 'number'
+        ? { adults: f.adults, kids: f.kids, baby: f.baby === true, elder: f.elder === true, pet: f.pet === true, chronic: f.chronic === true }
+        : null;
+    return { bags, unlocked: v.unlocked === true, lastCheck: typeof v.lastCheck === 'string' ? v.lastCheck : null, family };
+  } catch {
+    return emptyData;
+  }
+}
+
+/** Whether a catalog item (by name) is one that expires; custom items are treated as expiring */
+export function expiresByName(name: string): boolean {
+  const e = CHECKLIST.find((x) => x.name === name);
+  return e ? e.expires : true;
+}

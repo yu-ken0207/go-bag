@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "防災包管家",
+    "slug": "go-bag",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "app.yukailab.gobag",
+      "infoPlist": {
+        "NSCameraUsageDescription": "拍下物資包裝上的有效期限，照片只存在這支手機。",
+        "NSPhotoLibraryUsageDescription": "從相簿選物資包裝的照片，照片只存在這支手機。",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": { "package": "app.yukailab.gobag" },
+    "plugins": [
+      ["expo-image-picker", { "cameraPermission": "拍下物資包裝上的有效期限，照片只存在這支手機。", "photosPermission": "從相簿選物資包裝的照片，照片只存在這支手機。", "microphonePermission": false }],
+      "expo-notifications"
+    ]
+  }
+}

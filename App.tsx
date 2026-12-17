@@ -1,0 +1,226 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { C } from './src/theme';
+import { emptyData, makeBag, removeItem, restoreItem, updateItem, type Bag, type Data, type Family, type Item } from './src/logic';
+import { dropPhoto, keepPhoto, loadData, saveData } from './src/store';
+import { askPermission, permissionGranted, reschedule } from './src/notify';
+import { Onboarding } from './src/screens/Onboarding';
+import { Soon } from './src/screens/Soon';
+import { Bags } from './src/screens/Bags';
+import { BagDetail } from './src/screens/BagDetail';
+import { ItemEdit, qtyHint } from './src/screens/ItemEdit';
+import { NewBag } from './src/screens/NewBag';
+import { Settings } from './src/screens/Settings';
+
+const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+type Tab = 'soon' | 'bags' | 'settings';
+type Page = { kind: 'bag'; bagId: string } | { kind: 'item'; bagId: string; itemId: string | null; from: Tab | 'bag' } | { kind: 'newBag' } | null;
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['top', 'left', 'right']}>
+        <Main />
+      </SafeAreaView>
+    </SafeAreaProvider>
+  );
+}
+
+function confirm(title: string, message: string, ok: string, run: () => void) {
+  if (Platform.OS === 'web') {
+    if (window.confirm(`${title}\n${message}`)) run();
+    return;
+  }
+  Alert.alert(title, message, [{ text: '取消', style: 'cancel' }, { text: ok, style: 'destructive', onPress: run }]);
+}
+
+function today(): string {
+  const d = new Date();
+  return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+}
+
+function Main() {
+  const [data, setData] = useState<Data | null>(null);
+  const [tab, setTab] = useState<Tab>('soon');
+  const [page, setPage] = useState<Page>(null);
+  const [notifyOn, setNotifyOn] = useState(false);
+  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    loadData().then(setData);
+    permissionGranted().then(setNotifyOn);
+  }, []);
+
+  /** Every change is saved right away and the reminders follow */
+  const commit = useCallback((d: Data) => {
+    setData(d);
+    saveData(d);
+    reschedule(d);
+  }, []);
+
+  const expire = useRef<(() => void) | null>(null);
+  /** Undo bar for 5 seconds; when it closes without undo, onExpire finishes the job (deleting the photo) */
+  const showUndo = (text: string, run: () => void, onExpire: () => void) => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    expire.current?.();
+    expire.current = onExpire;
+    setUndo({ text, run });
+    undoTimer.current = setTimeout(() => {
+      expire.current?.();
+      expire.current = null;
+      setUndo(null);
+    }, 5000);
+  };
+
+  if (!data) return <View style={{ flex: 1 }} />;
+
+  if (data.bags.length === 0)
+    return (
+      <Onboarding
+        onDone={async (f: Family) => {
+          commit({ ...data, family: f, bags: [makeBag(newId(), '家裡的防災包', '🏠', f, newId)] });
+          setTab('bags');
+          setNotifyOn(await askPermission());
+        }}
+      />
+    );
+
+  const bagOf = (id: string) => data.bags.find((b) => b.id === id);
+
+  let body: React.ReactNode = null;
+  if (page?.kind === 'bag' && bagOf(page.bagId)) {
+    const bag = bagOf(page.bagId)!;
+    body = (
+      <BagDetail
+        bag={bag}
+        onBack={() => setPage(null)}
+        onOpen={(i) => setPage({ kind: 'item', bagId: bag.id, itemId: i.id, from: 'bag' })}
+        onAdd={() => setPage({ kind: 'item', bagId: bag.id, itemId: null, from: 'bag' })}
+        onDelete={() =>
+          confirm(`刪除「${bag.name}」？`, '裡面的物資和照片都會刪除，無法復原。', '刪除', () => {
+            bag.items.forEach((i) => dropPhoto(i.photo));
+            commit({ ...data, bags: data.bags.filter((b) => b.id !== bag.id) });
+            setPage(null);
+          })
+        }
+      />
+    );
+  } else if (page?.kind === 'item' && bagOf(page.bagId)) {
+    const bag = bagOf(page.bagId)!;
+    const existing = page.itemId ? bag.items.find((i) => i.id === page.itemId) : undefined;
+    const item: Item = existing ?? { id: newId(), name: '', emoji: '📦', qty: 1, unit: '個', expiry: null, photo: null };
+    const back = () => setPage(page.from === 'bag' ? { kind: 'bag', bagId: bag.id } : null);
+    body = (
+      <ItemEdit
+        key={item.id}
+        item={item}
+        isNew={!existing}
+        hint={qtyHint(item.name, data.family)}
+        onCancel={back}
+        onSave={(next, newPhoto) => {
+          const saved = newPhoto ? { ...next, photo: keepPhoto(newPhoto, next.id) } : next;
+          if (existing && existing.photo !== saved.photo) dropPhoto(existing.photo);
+          commit(updateItem(data, bag.id, saved));
+          back();
+        }}
+        onDelete={() => {
+          if (!existing) return;
+          const index = bag.items.findIndex((i) => i.id === existing.id);
+          const after = removeItem(data, bag.id, existing.id);
+          commit(after);
+          back();
+          // Photo is kept until the undo window closes, so undo brings it back too
+          showUndo(`已刪除「${existing.name}」`, () => setData((cur) => {
+            const d = restoreItem(cur ?? after, bag.id, existing, index);
+            saveData(d);
+            reschedule(d);
+            return d;
+          }), () => dropPhoto(existing.photo));
+        }}
+      />
+    );
+  } else if (page?.kind === 'newBag') {
+    body = (
+      <NewBag
+        hasFamily={!!data.family}
+        onBack={() => setPage(null)}
+        onCreate={(name, emoji, useList) => {
+          const bag = makeBag(newId(), name, emoji, useList ? data.family : null, newId);
+          commit({ ...data, bags: [...data.bags, bag] });
+          setPage({ kind: 'bag', bagId: bag.id });
+        }}
+      />
+    );
+  } else if (tab === 'soon') {
+    body = <Soon data={data} onOpen={(b: Bag, i: Item) => setPage({ kind: 'item', bagId: b.id, itemId: i.id, from: 'soon' })} />;
+  } else if (tab === 'bags') {
+    body = (
+      <Bags
+        data={data}
+        onOpen={(b) => setPage({ kind: 'bag', bagId: b.id })}
+        onAdd={() => setPage({ kind: 'newBag' })}
+        onUnlock={() => Alert.alert('買斷還沒接上', '下一步會接 App Store 內購')}
+      />
+    );
+  } else {
+    body = (
+      <Settings
+        data={data}
+        notifyOn={notifyOn}
+        onAskNotify={async () => setNotifyOn(await askPermission())}
+        onChecked={() => commit({ ...data, lastCheck: today() })}
+      />
+    );
+  }
+
+  const tabs: { key: Tab; icon: string; label: string }[] = [
+    { key: 'soon', icon: '⏰', label: '快過期' },
+    { key: 'bags', icon: '🎒', label: '防災包' },
+    { key: 'settings', icon: '⚙️', label: '設定' },
+  ];
+
+  return (
+    <View style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>{body}</View>
+      {undo ? (
+        <View style={st.toast}>
+          <Text style={{ color: '#fff', fontSize: 15, flex: 1 }} numberOfLines={1}>
+            {undo.text}
+          </Text>
+          <Pressable
+            hitSlop={10}
+            onPress={() => {
+              if (undoTimer.current) clearTimeout(undoTimer.current);
+              expire.current = null;
+              undo.run();
+              setUndo(null);
+            }}
+          >
+            <Text style={{ color: C.accent, fontSize: 15, fontWeight: '700' }}>復原</Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {page === null ? (
+        <SafeAreaView edges={['bottom']} style={st.tabBar}>
+          {tabs.map((t) => (
+            <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: tab === t.key }} onPress={() => setTab(t.key)} style={st.tabBtn}>
+              <Text style={{ fontSize: 22 }}>{t.icon}</Text>
+              <Text style={{ fontSize: 11, color: tab === t.key ? C.accent : C.sub, fontWeight: tab === t.key ? '700' : '400' }}>{t.label}</Text>
+            </Pressable>
+          ))}
+        </SafeAreaView>
+      ) : null}
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  tabBar: { flexDirection: 'row', backgroundColor: C.tab, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line },
+  tabBtn: { flex: 1, alignItems: 'center', paddingTop: 8, paddingBottom: 4, gap: 2 },
+  toast: { position: 'absolute', left: 16, right: 16, bottom: 90, backgroundColor: '#1C1C1E', borderRadius: 12, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
+});
