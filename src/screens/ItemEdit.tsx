@@ -60,6 +60,7 @@ export function ItemEdit({
       newPhoto,
     );
 
+  // year gets more room: "2027 年" was cut to "202…" on iPhone with three equal columns
   const picker = { flex: 1, ...(Platform.OS === 'web' ? { height: 44, fontSize: 18, marginHorizontal: 8 } : {}) };
   return (
     <View style={{ flex: 1 }}>
@@ -128,7 +129,7 @@ export function ItemEdit({
           <Row name="有期限" last={!hasDate} right={<Switch label="有期限" value={hasDate} onChange={setHasDate} />} />
           {hasDate ? (
             <View style={{ flexDirection: 'row', paddingVertical: Platform.OS === 'web' ? 10 : 0 }}>
-              <Picker style={picker} selectedValue={year} onValueChange={(v) => setYear(Number(v))}>
+              <Picker style={[picker, { flex: 1.5 }]} selectedValue={year} onValueChange={(v) => setYear(Number(v))}>
                 {YEARS.map((y) => (
                   <Picker.Item key={y} label={`${y} 年`} value={y} />
                 ))}
