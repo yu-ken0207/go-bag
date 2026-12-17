@@ -47,3 +47,8 @@ export async function sendTest(): Promise<boolean> {
   });
   return true;
 }
+
+export async function cancelAll(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  await Notifications.cancelAllScheduledNotificationsAsync();
+}

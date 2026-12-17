@@ -7,8 +7,8 @@ import { C } from './src/theme';
 import { addCat, emptyData, makeBag, moveCat, moveTo, removeCat, removeItem, renameCat, restoreCat, restoreItem, updateItem, type Bag, type Cat, type Data, type Family, type Item } from './src/logic';
 import { Categories } from './src/screens/Categories';
 import { CatEdit } from './src/screens/CatEdit';
-import { dropPhoto, keepPhoto, loadData, saveData } from './src/store';
-import { askPermission, permissionGranted, reschedule, sendTest } from './src/notify';
+import { dropPhoto, keepPhoto, loadData, saveData, wipeAll } from './src/store';
+import { askPermission, cancelAll, permissionGranted, reschedule, sendTest } from './src/notify';
 import { Onboarding } from './src/screens/Onboarding';
 import { Soon } from './src/screens/Soon';
 import { Bags } from './src/screens/Bags';
@@ -238,6 +238,15 @@ function Main() {
         onAskNotify={async () => setNotifyOn(await askPermission())}
         onChecked={() => commit({ ...data, lastCheck: today() })}
         onCats={() => setPage({ kind: 'cats' })}
+        onWipe={() =>
+          confirm('清除所有資料？', '防災包、類別、照片和提醒都會刪除，回到剛安裝的樣子。', '清除', () => {
+            wipeAll();
+            cancelAll();
+            setData(emptyData);
+            setPage(null);
+            setTab('soon');
+          })
+        }
         onTest={async () => {
           const ok = await sendTest();
           setNotifyOn(ok);

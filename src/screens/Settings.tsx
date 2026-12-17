@@ -3,7 +3,7 @@ import { C } from '../theme';
 import type { Data } from '../logic';
 import { Group, Row, Section, Title, s } from '../ui';
 
-export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest, onCats }: { data: Data; notifyOn: boolean; onAskNotify: () => void; onChecked: () => void; onTest: () => void; onCats: () => void }) {
+export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest, onCats, onWipe }: { data: Data; notifyOn: boolean; onAskNotify: () => void; onChecked: () => void; onTest: () => void; onCats: () => void; onWipe: () => void }) {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 30 }}>
       <Title>設定</Title>
@@ -30,6 +30,14 @@ export function Settings({ data, notifyOn, onAskNotify, onChecked, onTest, onCat
       <Group>
         <Row name="資料只存在這支手機" meta="不用帳號、不連網、不收集任何資料" last />
       </Group>
+      {__DEV__ ? (
+        <>
+          <Section>開發版才有</Section>
+          <Group>
+            <Row name="清除所有資料" meta="回到剛安裝的樣子：防災包、類別、照片、提醒全部刪除" last onPress={onWipe} right={<Text style={{ color: C.red, fontSize: 16 }}>清除</Text>} />
+          </Group>
+        </>
+      ) : null}
       <Text style={[s.sec, { textAlign: 'center', paddingTop: 24 }]}>防災包管家・Yukai Lab</Text>
     </ScrollView>
   );
