@@ -1,7 +1,21 @@
 /** Pure logic: data shapes, the built-in checklist, expiry and reminders. No React, no device APIs. */
 
+/** Item categories, in the order they are shown */
+export const CATS = [
+  { key: 'food', name: '飲水食物' },
+  { key: 'power', name: '照明通訊' },
+  { key: 'medical', name: '醫療衛生' },
+  { key: 'clothes', name: '衣物保暖' },
+  { key: 'docs', name: '證件現金' },
+  { key: 'family', name: '家人特別需要' },
+  { key: 'other', name: '其他' },
+] as const;
+export type Cat = (typeof CATS)[number]['key'];
+export const isCat = (v: unknown): v is Cat => CATS.some((c) => c.key === v);
+
 export type Item = {
   id: string;
+  cat: Cat;
   name: string;
   emoji: string;
   qty: number;
@@ -29,6 +43,7 @@ export function canAddBag(d: Data): boolean {
 
 type Entry = {
   name: string;
+  cat: Cat;
   emoji: string;
   unit: string;
   /** Quantity per person (adults + kids) or a fixed quantity */
@@ -43,36 +58,37 @@ type Entry = {
  * (3 liters of water per person, food for 3 days, plus extras for babies, elders and pets). Quantities are a starting point.
  */
 export const CHECKLIST: Entry[] = [
-  { name: '瓶裝水 600ml', emoji: '💧', unit: '瓶', perPerson: 5, expires: true },
-  { name: '乾糧（餅乾、罐頭）', emoji: '🥫', unit: '份', perPerson: 3, expires: true },
-  { name: '手電筒', emoji: '🔦', unit: '支', fixed: 1, expires: false },
-  { name: '電池', emoji: '🔋', unit: '顆', fixed: 4, expires: true },
-  { name: '收音機', emoji: '📻', unit: '台', fixed: 1, expires: false },
-  { name: '行動電源', emoji: '🔌', unit: '個', fixed: 1, expires: false },
-  { name: '急救包', emoji: '🩹', unit: '組', fixed: 1, expires: true },
-  { name: '哨子', emoji: '📯', unit: '個', perPerson: 1, expires: false },
-  { name: '口罩', emoji: '😷', unit: '個', perPerson: 3, expires: true },
-  { name: '輕便雨衣', emoji: '🧥', unit: '件', perPerson: 1, expires: false },
-  { name: '保暖衣物或毯子', emoji: '🧣', unit: '件', perPerson: 1, expires: false },
-  { name: '衛生紙、濕紙巾', emoji: '🧻', unit: '包', fixed: 2, expires: true },
-  { name: '工作手套', emoji: '🧤', unit: '雙', perPerson: 1, expires: false },
-  { name: '小額現金', emoji: '💵', unit: '份', fixed: 1, expires: false },
-  { name: '證件影本', emoji: '🪪', unit: '份', fixed: 1, expires: false },
-  { name: '奶粉', emoji: '🍼', unit: '罐', fixed: 1, expires: true, when: 'baby' },
-  { name: '尿布', emoji: '👶', unit: '片', fixed: 10, expires: false, when: 'baby' },
-  { name: '老花眼鏡', emoji: '👓', unit: '副', fixed: 1, expires: false, when: 'elder' },
-  { name: '成人紙尿褲', emoji: '🩲', unit: '片', fixed: 6, expires: false, when: 'elder' },
-  { name: '寵物飼料', emoji: '🐾', unit: '包', fixed: 1, expires: true, when: 'pet' },
-  { name: '牽繩、外出籠', emoji: '🐕', unit: '組', fixed: 1, expires: false, when: 'pet' },
-  { name: '常備藥（7 天份）', emoji: '💊', unit: '份', fixed: 1, expires: true, when: 'chronic' },
-  { name: '藥單影本', emoji: '📄', unit: '份', fixed: 1, expires: false, when: 'chronic' },
+  { name: '瓶裝水 600ml', cat: 'food', emoji: '💧', unit: '瓶', perPerson: 5, expires: true },
+  { name: '乾糧（餅乾、罐頭）', cat: 'food', emoji: '🥫', unit: '份', perPerson: 3, expires: true },
+  { name: '手電筒', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
+  { name: '電池', cat: 'power', emoji: '🔋', unit: '顆', fixed: 4, expires: true },
+  { name: '收音機', cat: 'power', emoji: '📻', unit: '台', fixed: 1, expires: false },
+  { name: '行動電源', cat: 'power', emoji: '🔌', unit: '個', fixed: 1, expires: false },
+  { name: '急救包', cat: 'medical', emoji: '🩹', unit: '組', fixed: 1, expires: true },
+  { name: '哨子', cat: 'power', emoji: '📯', unit: '個', perPerson: 1, expires: false },
+  { name: '口罩', cat: 'medical', emoji: '😷', unit: '個', perPerson: 3, expires: true },
+  { name: '輕便雨衣', cat: 'clothes', emoji: '🧥', unit: '件', perPerson: 1, expires: false },
+  { name: '保暖衣物或毯子', cat: 'clothes', emoji: '🧣', unit: '件', perPerson: 1, expires: false },
+  { name: '衛生紙、濕紙巾', cat: 'medical', emoji: '🧻', unit: '包', fixed: 2, expires: true },
+  { name: '工作手套', cat: 'clothes', emoji: '🧤', unit: '雙', perPerson: 1, expires: false },
+  { name: '小額現金', cat: 'docs', emoji: '💵', unit: '份', fixed: 1, expires: false },
+  { name: '證件影本', cat: 'docs', emoji: '🪪', unit: '份', fixed: 1, expires: false },
+  { name: '奶粉', cat: 'family', emoji: '🍼', unit: '罐', fixed: 1, expires: true, when: 'baby' },
+  { name: '尿布', cat: 'family', emoji: '👶', unit: '片', fixed: 10, expires: false, when: 'baby' },
+  { name: '老花眼鏡', cat: 'family', emoji: '👓', unit: '副', fixed: 1, expires: false, when: 'elder' },
+  { name: '成人紙尿褲', cat: 'family', emoji: '🩲', unit: '片', fixed: 6, expires: false, when: 'elder' },
+  { name: '寵物飼料', cat: 'family', emoji: '🐾', unit: '包', fixed: 1, expires: true, when: 'pet' },
+  { name: '牽繩、外出籠', cat: 'family', emoji: '🐕', unit: '組', fixed: 1, expires: false, when: 'pet' },
+  { name: '常備藥（7 天份）', cat: 'family', emoji: '💊', unit: '份', fixed: 1, expires: true, when: 'chronic' },
+  { name: '藥單影本', cat: 'family', emoji: '📄', unit: '份', fixed: 1, expires: false, when: 'chronic' },
 ];
 
 /** Entries that apply to this family, with quantities worked out */
-export function checklistFor(f: Family): { name: string; emoji: string; unit: string; qty: number; expires: boolean }[] {
+export function checklistFor(f: Family): { name: string; cat: Cat; emoji: string; unit: string; qty: number; expires: boolean }[] {
   const people = Math.max(1, f.adults + f.kids);
   return CHECKLIST.filter((e) => !e.when || f[e.when]).map((e) => ({
     name: e.name,
+    cat: e.cat,
     emoji: e.emoji,
     unit: e.unit,
     qty: e.perPerson ? e.perPerson * people : (e.fixed ?? 1),
@@ -82,7 +98,7 @@ export function checklistFor(f: Family): { name: string; emoji: string; unit: st
 
 export function makeBag(id: string, name: string, emoji: string, f: Family | null, newId: () => string): Bag {
   const items: Item[] = f
-    ? checklistFor(f).map((e) => ({ id: newId(), name: e.name, emoji: e.emoji, unit: e.unit, qty: e.qty, expiry: null, photo: null }))
+    ? checklistFor(f).map((e) => ({ id: newId(), name: e.name, cat: e.cat, emoji: e.emoji, unit: e.unit, qty: e.qty, expiry: null, photo: null }))
     : [];
   return { id, name, emoji, items };
 }
@@ -230,6 +246,7 @@ export function parseData(text: string | null): Data {
             items: b.items.filter(isItem).map((i: any) => ({
               id: i.id,
               name: i.name,
+              cat: isCat(i.cat) ? i.cat : catByName(i.name),
               emoji: String(i.emoji ?? '📦'),
               qty: i.qty,
               unit: String(i.unit ?? ''),
@@ -255,19 +272,6 @@ export function expiresByName(name: string): boolean {
   return e ? e.expires : true;
 }
 
-/** Move an item within a bag from one position to another (long-press drag) */
-export function moveItem(d: Data, bagId: string, from: number, to: number): Data {
-  return {
-    ...d,
-    bags: d.bags.map((b) => {
-      if (b.id !== bagId || from === to || from < 0 || from >= b.items.length) return b;
-      const items = [...b.items];
-      const [x] = items.splice(from, 1);
-      items.splice(Math.max(0, Math.min(to, items.length)), 0, x);
-      return { ...b, items };
-    }),
-  };
-}
 
 /** Target position while dragging: start position plus whole rows moved, kept inside the list */
 export function dropIndex(from: number, dy: number, rowHeight: number, count: number): number {
@@ -283,3 +287,41 @@ export const ICONS = [
   '🧥', '🧣', '🧤', '👟', '📯', '🗺️', '💵', '🪪',
   '📄', '👓', '🐾', '🐕', '👶', '⛑️', '🎒', '📦',
 ];
+
+/** Category of a checklist item by name; anything else is "other" */
+export function catByName(name: string): Cat {
+  return CHECKLIST.find((x) => x.name === name)?.cat ?? 'other';
+}
+
+export type Section = { cat: Cat; name: string; items: Item[] };
+
+/** A bag's items grouped by category in CATS order, keeping each item's order within the bag; empty groups left out */
+export function sections(bag: Bag): Section[] {
+  return CATS.map((c) => ({ cat: c.key as Cat, name: c.name, items: bag.items.filter((i) => i.cat === c.key) })).filter((x) => x.items.length);
+}
+
+/** Whether a group needs attention: something expired, expiring soon, or an expiring item with no date yet */
+export function needsAttention(items: Item[], now = new Date()): boolean {
+  return items.some((i) => (i.expiry ? daysLeft(i.expiry, now) <= SOON_DAYS : expiresByName(i.name)));
+}
+
+/** Short summary under a group heading */
+export function sectionSummary(items: Item[], now = new Date()): string {
+  const soon = items.filter((i) => i.expiry && daysLeft(i.expiry, now) <= SOON_DAYS).length;
+  const unset = items.filter((i) => !i.expiry && expiresByName(i.name)).length;
+  return [`${items.length} 樣`, soon ? `${soon} 樣快過期` : '', unset ? `${unset} 樣沒填期限` : ''].filter(Boolean).join('・');
+}
+
+/** Reorder within one category: from/to are positions inside that category */
+export function moveInCategory(d: Data, bagId: string, cat: Cat, from: number, to: number): Data {
+  const bag = d.bags.find((b) => b.id === bagId);
+  if (!bag) return d;
+  const idx = bag.items.map((i, k) => (i.cat === cat ? k : -1)).filter((k) => k >= 0);
+  if (from === to || from < 0 || to < 0 || from >= idx.length || to >= idx.length) return d;
+  const inCat = idx.map((k) => bag.items[k]);
+  const [x] = inCat.splice(from, 1);
+  inCat.splice(to, 0, x);
+  const items = [...bag.items];
+  idx.forEach((k, n) => (items[k] = inCat[n]));
+  return { ...d, bags: d.bags.map((b) => (b.id === bagId ? { ...b, items } : b)) };
+}

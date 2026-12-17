@@ -3,10 +3,13 @@ import {
   canAddBag,
   checklistFor,
   daysInMonth,
+  moveInCategory,
+  needsAttention,
+  sectionSummary,
+  sections,
   daysLabel,
   toYmd,
   dropIndex,
-  moveItem,
   daysLeft,
   emptyData,
   expiryDate,
@@ -26,7 +29,7 @@ import {
 const fam = { adults: 2, kids: 1, baby: false, elder: false, pet: false, chronic: false };
 let n = 0;
 const id = () => `i${n++}`;
-const item = (over: Partial<Item> = {}): Item => ({ id: id(), name: '水', emoji: '💧', qty: 1, unit: '瓶', expiry: null, photo: null, ...over });
+const item = (over: Partial<Item> = {}): Item => ({ id: id(), cat: 'other', name: '水', emoji: '💧', qty: 1, unit: '瓶', expiry: null, photo: null, ...over });
 const data = (items: Item[]): Data => ({ ...emptyData, bags: [{ id: 'b1', name: '家裡的防災包', emoji: '🏠', items }] });
 const now = new Date(2026, 11, 17, 10, 0); // 2026-12-17
 
@@ -141,18 +144,38 @@ describe('saved data', () => {
 });
 
 describe('reorder', () => {
-  const ids = (d: Data) => d.bags[0].items.map((i) => i.id);
-  const three = () => data([item({ id: 'a' }), item({ id: 'b' }), item({ id: 'c' })]);
-  test('move down and up', () => {
-    expect(ids(moveItem(three(), 'b1', 0, 2))).toEqual(['b', 'c', 'a']);
-    expect(ids(moveItem(three(), 'b1', 2, 0))).toEqual(['c', 'a', 'b']);
-    expect(ids(moveItem(three(), 'b1', 1, 1))).toEqual(['a', 'b', 'c']);
-    expect(ids(moveItem(three(), 'b1', 5, 0))).toEqual(['a', 'b', 'c']);
-  });
   test('drop index rounds to rows and stays inside', () => {
     expect(dropIndex(1, 30, 64, 5)).toBe(1);
     expect(dropIndex(1, 40, 64, 5)).toBe(2);
     expect(dropIndex(1, -500, 64, 5)).toBe(0);
     expect(dropIndex(1, 9999, 64, 5)).toBe(4);
+  });
+});
+
+describe('categories', () => {
+  test('checklist items carry their category; groups follow CATS order', () => {
+    const b = makeBag('b', '家', '🏠', { ...fam, pet: true }, id);
+    expect(b.items.find((i) => i.name === '手電筒')!.cat).toBe('power');
+    expect(b.items.find((i) => i.name === '寵物飼料')!.cat).toBe('family');
+    expect(sections(b).map((x) => x.cat)).toEqual(['food', 'power', 'medical', 'clothes', 'docs', 'family']);
+  });
+  test('saved items without a category get one from the checklist name', () => {
+    const d = parseData(JSON.stringify({ bags: [{ id: 'b', items: [{ id: 'x', name: '口罩', qty: 1 }, { id: 'y', name: '自己的', qty: 1 }] }] }));
+    expect(d.bags[0].items.map((i) => i.cat)).toEqual(['medical', 'other']);
+  });
+  test('reorder inside one category leaves the others in place', () => {
+    const d = data([item({ id: 'a', cat: 'food' }), item({ id: 'p', cat: 'power' }), item({ id: 'b', cat: 'food' }), item({ id: 'c', cat: 'food' })]);
+    const out = moveInCategory(d, 'b1', 'food', 2, 0).bags[0].items.map((i) => i.id);
+    expect(out).toEqual(['c', 'p', 'a', 'b']);
+    expect(moveInCategory(d, 'b1', 'food', 0, 9)).toBe(d);
+  });
+  test('attention and summary', () => {
+    const soon = item({ name: '口罩', expiry: '2026-12-20' });
+    const later = item({ name: '口罩', expiry: '2028-01-01' });
+    const flash = item({ name: '手電筒' });
+    expect(needsAttention([later, flash], now)).toBe(false);
+    expect(needsAttention([soon], now)).toBe(true);
+    expect(needsAttention([item({ name: '口罩' })], now)).toBe(true);
+    expect(sectionSummary([soon, later, item({ name: '口罩' })], now)).toBe('3 樣・1 樣快過期・1 樣沒填期限');
   });
 });

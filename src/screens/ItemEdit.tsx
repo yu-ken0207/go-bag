@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import { C, R } from '../theme';
-import { checklistFor, daysInMonth, ICONS, toYmd, type Item } from '../logic';
+import { CATS, checklistFor, daysInMonth, ICONS, toYmd, type Item } from '../logic';
 import { Group, NavBar, Row, Section, Stepper, Switch, s } from '../ui';
 import { takePhoto } from '../photo';
 
@@ -28,6 +28,7 @@ export function ItemEdit({
 }) {
   const [name, setName] = useState(item.name);
   const [emoji, setEmoji] = useState(item.emoji);
+  const [cat, setCat] = useState(item.cat);
   const [qty, setQty] = useState(item.qty);
   const [hasDate, setHasDate] = useState(item.expiry !== null);
   const init = item.expiry ? item.expiry.split('-').map(Number) : [now.getFullYear() + 1, now.getMonth() + 1, now.getDate()];
@@ -44,6 +45,7 @@ export function ItemEdit({
         ...item,
         name: name.trim() || '未命名物資',
         emoji,
+        cat,
         qty,
         expiry: hasDate ? toYmd(year, month, day) : null,
         photo: newPhoto ?? photo,
@@ -60,6 +62,26 @@ export function ItemEdit({
         <Group>
           <TextInput value={name} onChangeText={setName} placeholder="例如：瓶裝水" style={{ fontSize: 17, padding: 14 }} />
         </Group>
+        <Section>類別</Section>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16 }}>
+          {CATS.map((c) => (
+            <Pressable
+              key={c.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: c.key === cat }}
+              onPress={() => setCat(c.key)}
+              style={{
+                paddingHorizontal: 14,
+                height: 36,
+                borderRadius: 18,
+                justifyContent: 'center',
+                backgroundColor: c.key === cat ? C.accent : C.card,
+              }}
+            >
+              <Text style={{ fontSize: 15, color: c.key === cat ? '#fff' : C.ink, fontWeight: c.key === cat ? '700' : '400' }}>{c.name}</Text>
+            </Pressable>
+          ))}
+        </View>
         <Section>圖示</Section>
         <Group style={{ flexDirection: 'row', flexWrap: 'wrap', padding: 8 }}>
           {ICONS.map((e) => (

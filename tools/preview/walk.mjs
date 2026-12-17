@@ -35,7 +35,12 @@ await p.screenshot({ path: out + '3c-swiped.png' });
 await p.mouse.click(332, r1.y + 15); await p.waitForTimeout(300);
 const radioGone = await p.getByText('收音機', { exact: true }).count();
 await p.getByText('復原', { exact: true }).click(); await p.waitForTimeout(300);
-console.log(JSON.stringify({ before, after, radioGone }));
+// Clothes have nothing that expires, so the group starts closed; tapping the heading opens it
+const closedBefore = await p.getByText('輕便雨衣', { exact: true }).count();
+await p.getByText('衣物保暖', { exact: true }).click(); await p.waitForTimeout(300);
+const openAfter = await p.getByText('輕便雨衣', { exact: true }).count();
+console.log(JSON.stringify({ before, after, radioGone, closedBefore, openAfter }));
+if (after[0] !== '乾糧（餅乾、罐頭）' || after[1] !== '瓶裝水 600ml' || radioGone !== 0 || closedBefore !== 0 || openAfter !== 1) process.exitCode = 1;
 await p.getByText('瓶裝水 600ml').click(); await p.waitForTimeout(500);
 await p.getByLabel('圖示 🧃').click();
 await p.getByRole('switch', { name: '有期限' }).click();
