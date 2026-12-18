@@ -6,12 +6,12 @@
 ## 名稱
 
 - 中文：**防災包管家**
-- 英文：**Go Bag**
+- 英文：**Go Bag: Emergency Kit**
 
 ## 副標題
 
 - 中文：緊急避難包清單與到期提醒
-- 英文：Emergency kit expiry reminders
+- 英文：Expiry reminders & checklist
 
 ## 宣傳文字
 
