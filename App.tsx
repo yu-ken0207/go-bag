@@ -19,6 +19,7 @@ import { ItemEdit, qtyHint } from './src/screens/ItemEdit';
 import { NewBag } from './src/screens/NewBag';
 import { PlacePreview } from './src/screens/PlacePreview';
 import { Settings } from './src/screens/Settings';
+import { tr } from './src/lang';
 
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
@@ -43,7 +44,7 @@ function confirm(title: string, message: string, ok: string, run: () => void) {
     if (window.confirm(`${title}\n${message}`)) run();
     return;
   }
-  Alert.alert(title, message, [{ text: '取消', style: 'cancel' }, { text: ok, style: 'destructive', onPress: run }]);
+  Alert.alert(title, message, [{ text: tr('取消', 'Cancel'), style: 'cancel' }, { text: ok, style: 'destructive', onPress: run }]);
 }
 
 function today(): string {
@@ -106,7 +107,7 @@ function Main() {
     return (
       <Onboarding
         onDone={async (f: Family) => {
-          commit({ ...data, family: f, bags: [makeBag(newId(), '家裡的防災包', '🏠', f, newId, data.cats)] });
+          commit({ ...data, family: f, bags: [makeBag(newId(), tr('家裡的防災包', 'Home kit'), '🏠', f, newId, data.cats)] });
           setTab('bags');
           setNotifyOn(await askPermission());
         }}
@@ -121,7 +122,7 @@ function Main() {
     const after = removeItem(data, bag.id, item.id);
     commit(after);
     showUndo(
-      `已刪除「${item.name}」`,
+      tr(`已刪除「${item.name}」`, `Deleted “${item.name}”`),
       () =>
         setData((cur) => {
           const d = restoreItem(cur ?? after, bag.id, item, index);
@@ -146,7 +147,7 @@ function Main() {
         onDeleteItem={(i) => deleteItem(bag, i)}
         onMove={(itemId, cat, beforeId) => commit(moveTo(data, bag.id, itemId, cat, beforeId))}
         onDelete={() =>
-          confirm(`刪除「${bag.name}」？`, '裡面的物資和照片都會刪除，無法復原。', '刪除', () => {
+          confirm(tr(`刪除「${bag.name}」？`, `Delete “${bag.name}”?`), tr('裡面的物資和照片都會刪除，無法復原。', 'Its items and photos will be deleted. This can’t be undone.'), tr('刪除', 'Delete'), () => {
             bag.items.forEach((i) => dropPhoto(i.photo));
             commit({ ...data, bags: data.bags.filter((b) => b.id !== bag.id) });
             setPage(null);
@@ -157,7 +158,7 @@ function Main() {
   } else if (page?.kind === 'item' && bagOf(page.bagId)) {
     const bag = bagOf(page.bagId)!;
     const existing = page.itemId ? bag.items.find((i) => i.id === page.itemId) : undefined;
-    const item: Item = existing ?? { id: newId(), cat: page.cat ?? 'other', name: '', emoji: '📦', qty: 1, unit: '個', expiry: null, photo: null };
+    const item: Item = existing ?? { id: newId(), cat: page.cat ?? 'other', name: '', emoji: '📦', qty: 1, unit: tr('個', ''), expiry: null, photo: null };
     const back = () => setPage(page.from === 'bag' ? { kind: 'bag', bagId: bag.id } : null);
     body = (
       <ItemEdit
@@ -202,7 +203,7 @@ function Main() {
           const after = removeCat(data, id);
           commit(after);
           showUndo(
-            `已刪除「${cat.name}」${itemIds.length ? `，${itemIds.length} 樣移到其他` : ''}`,
+            tr(`已刪除「${cat.name}」${itemIds.length ? `，${itemIds.length} 樣移到其他` : ''}`, `Deleted “${cat.name}”${itemIds.length ? `, ${itemIds.length} moved to Other` : ''}`),
             () =>
               setData((cur) => {
                 const d = restoreCat(cur ?? after, cat, index, itemIds);
@@ -276,7 +277,7 @@ function Main() {
         onCats={() => setPage({ kind: 'cats' })}
         onUnlock={() => setPage({ kind: 'unlock' })}
         onWipe={() =>
-          confirm('清除所有資料？', '防災包、類別、照片和提醒都會刪除，回到剛安裝的樣子。', '清除', () => {
+          confirm(tr('清除所有資料？', 'Erase all data?'), tr('防災包、類別、照片和提醒都會刪除，回到剛安裝的樣子。', 'Kits, categories, photos and reminders will be deleted, as if just installed.'), tr('清除', 'Erase'), () => {
             wipeAll();
             cancelAll();
             setData(emptyData);
@@ -287,16 +288,16 @@ function Main() {
         onTest={async () => {
           const ok = await sendTest();
           setNotifyOn(ok);
-          if (!ok) Alert.alert('通知沒有開啟', '到 iPhone 的「設定」>「通知」打開這個 App 的通知');
+          if (!ok) Alert.alert(tr('通知沒有開啟', 'Notifications are off'), tr('到 iPhone 的「設定」>「通知」打開這個 App 的通知', 'Turn them on in iPhone Settings > Notifications'));
         }}
       />
     );
   }
 
   const tabs: { key: Tab; icon: string; label: string }[] = [
-    { key: 'soon', icon: '⏰', label: '快過期' },
-    { key: 'bags', icon: '🎒', label: '防災包' },
-    { key: 'settings', icon: '⚙️', label: '設定' },
+    { key: 'soon', icon: '⏰', label: tr('快過期', 'Expiring') },
+    { key: 'bags', icon: '🎒', label: tr('防災包', 'Kits') },
+    { key: 'settings', icon: '⚙️', label: tr('設定', 'Settings') },
   ];
 
   return (
@@ -316,7 +317,7 @@ function Main() {
               setUndo(null);
             }}
           >
-            <Text style={{ color: C.accent, fontSize: 15, fontWeight: '700' }}>復原</Text>
+            <Text style={{ color: C.accent, fontSize: 15, fontWeight: '700' }}>{tr('復原', 'Undo')}</Text>
           </Pressable>
         </View>
       ) : null}

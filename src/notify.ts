@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { CHECK_DAYS, expiryReminders, type Data } from './logic';
+import { tr } from './lang';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -26,7 +27,7 @@ export async function reschedule(d: Data): Promise<void> {
   for (const c of CHECK_DAYS)
     await Notifications.scheduleNotificationAsync({
       identifier: `check-${c.month}`,
-      content: { title: '該檢查防災包了', body: '逐樣看一下數量和期限，補齊快過期的東西' },
+      content: { title: tr('該檢查防災包了', 'Time to check your go bag'), body: tr('逐樣看一下數量和期限，補齊快過期的東西', 'Check quantities and dates, and replace anything expiring') },
       trigger: { type: Notifications.SchedulableTriggerInputTypes.CALENDAR, month: c.month, day: c.day, hour: 9, minute: 0, repeats: true },
     });
   for (const r of expiryReminders(d))
@@ -42,7 +43,7 @@ export async function sendTest(): Promise<boolean> {
   if (!(await askPermission())) return false;
   await Notifications.scheduleNotificationAsync({
     identifier: 'test',
-    content: { title: '瓶裝水 600ml再 7 天過期', body: '家裡的防災包・先拿出來吃掉或用掉，再補新的' },
+    content: { title: tr('瓶裝水 600ml再 7 天過期', 'Bottled water 600 ml expires in 7 days'), body: tr('家裡的防災包・先拿出來吃掉或用掉，再補新的', 'Home kit · Use it up, then buy a replacement') },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
   });
   return true;

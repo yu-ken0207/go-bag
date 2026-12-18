@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { C, R } from './theme';
 import { daysLabel, SOON_DAYS } from './logic';
+import { tr } from './lang';
 
 export function Title({ children, sub }: { children: ReactNode; sub?: string }) {
   return (
@@ -91,11 +92,11 @@ export function Button({ title, onPress, style }: { title: string; onPress: () =
 export function Stepper({ value, onChange, min = 0 }: { value: number; onChange: (n: number) => void; min?: number }) {
   return (
     <View style={s.stepper}>
-      <Pressable accessibilityLabel="減少" hitSlop={6} onPress={() => onChange(Math.max(min, value - 1))} style={s.step}>
+      <Pressable accessibilityLabel={tr('減少', 'Decrease')} hitSlop={6} onPress={() => onChange(Math.max(min, value - 1))} style={s.step}>
         <Text style={s.stepText}>−</Text>
       </Pressable>
       <Text style={s.stepVal}>{value}</Text>
-      <Pressable accessibilityLabel="增加" hitSlop={6} onPress={() => onChange(value + 1)} style={s.step}>
+      <Pressable accessibilityLabel={tr('增加', 'Increase')} hitSlop={6} onPress={() => onChange(value + 1)} style={s.step}>
         <Text style={s.stepText}>＋</Text>
       </Pressable>
     </View>
@@ -122,7 +123,7 @@ export function NavBar({ title, onBack, action, onAction }: { title: string; onB
   return (
     <View style={s.nav}>
       <Pressable onPress={onBack} hitSlop={10} style={{ minWidth: 70 }}>
-        <Text style={s.navBtn}>‹ 返回</Text>
+        <Text style={s.navBtn}>{tr('‹ 返回', '‹ Back')}</Text>
       </Pressable>
       <Text style={s.navTitle} numberOfLines={1}>
         {title}

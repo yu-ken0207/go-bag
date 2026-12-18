@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { C, R } from './theme';
 import type { Cat, Category } from './logic';
+import { tr } from './lang';
 
 /** Bottom sheet to choose an item's category, with a field at the end to add a new one */
 export function CatPicker({
@@ -27,12 +28,12 @@ export function CatPicker({
   };
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="關閉" onPress={onClose} style={{ flex: 1, backgroundColor: '#0006' }} />
+      <Pressable accessibilityLabel={tr('關閉', 'Close')} onPress={onClose} style={{ flex: 1, backgroundColor: '#0006' }} />
       <View style={{ backgroundColor: C.bg, borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: 34, maxHeight: '75%' }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
-          <Text style={{ fontSize: 17, fontWeight: '700' }}>類別</Text>
+          <Text style={{ fontSize: 17, fontWeight: '700' }}>{tr('類別', 'Category')}</Text>
           <Pressable onPress={onClose} hitSlop={10}>
-            <Text style={{ fontSize: 17, color: C.accent }}>取消</Text>
+            <Text style={{ fontSize: 17, color: C.accent }}>{tr('取消', 'Cancel')}</Text>
           </Pressable>
         </View>
         <ScrollView keyboardShouldPersistTaps="handled">
@@ -61,9 +62,9 @@ export function CatPicker({
             ))}
           </View>
           <View style={{ margin: 16, backgroundColor: C.card, borderRadius: R, flexDirection: 'row', alignItems: 'center', paddingRight: 14 }}>
-            <TextInput value={name} onChangeText={setName} onSubmitEditing={add} placeholder="新增類別" returnKeyType="done" style={{ flex: 1, fontSize: 17, padding: 14 }} />
+            <TextInput value={name} onChangeText={setName} onSubmitEditing={add} placeholder={tr('新增類別', 'New category')} returnKeyType="done" style={{ flex: 1, fontSize: 17, padding: 14 }} />
             <Pressable onPress={add} disabled={!name.trim()} hitSlop={8}>
-              <Text style={{ fontSize: 17, fontWeight: '700', color: name.trim() ? C.accent : C.sub }}>新增</Text>
+              <Text style={{ fontSize: 17, fontWeight: '700', color: name.trim() ? C.accent : C.sub }}>{tr('新增', 'Add')}</Text>
             </Pressable>
           </View>
         </ScrollView>

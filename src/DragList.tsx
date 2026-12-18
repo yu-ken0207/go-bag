@@ -6,6 +6,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import * as Haptics from 'expo-haptics';
 import { C } from './theme';
 import { flatDrop, type FlatRow } from './logic';
+import { tr } from './lang';
 
 export const ROW_H = 64;
 export const HEAD_H = 52;
@@ -185,8 +186,8 @@ function ItemRow({
     <Animated.View style={[s.wrap, style]}>
       <View style={[s.clip, corners]}>
         <View style={s.under}>
-          <Pressable accessibilityLabel="刪除" onPress={onDelete} style={s.del}>
-            <Text style={s.delText}>刪除</Text>
+          <Pressable accessibilityLabel={tr('刪除', 'Delete')} onPress={onDelete} style={s.del}>
+            <Text style={s.delText}>{tr('刪除', 'Delete')}</Text>
           </Pressable>
         </View>
         <GestureDetector gesture={gesture}>

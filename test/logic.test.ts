@@ -1,3 +1,6 @@
+// The app follows the phone's language; these tests use Chinese unless they load the module again in English
+jest.mock('expo-localization', () => ({ getLocales: () => [{ languageCode: 'zh' }] }));
+
 import {
   byExpiry,
   canAddBag,
@@ -256,5 +259,32 @@ describe('place kits', () => {
     expect(bag.items).toHaveLength(12);
     expect(missingPlaces({ ...emptyData, bags: [bag] }).map((p: any) => p.id)).toEqual(['office', 'parents']);
     expect(missingPlaces(emptyData)).toHaveLength(3);
+  });
+});
+
+describe('english', () => {
+  const load = () => {
+    let m: typeof import('../src/logic') = null as any;
+    jest.isolateModules(() => {
+      jest.doMock('../src/lang', () => ({ lang: 'en', tr: (_zh: string, en: string) => en }));
+      m = require('../src/logic');
+    });
+    return m;
+  };
+  it('names the checklist, categories and places in English, without units', () => {
+    const m = load();
+    const list = m.checklistFor({ adults: 1, kids: 0, baby: true, elder: true, pet: true, chronic: true });
+    expect(list[0]).toMatchObject({ name: 'Bottled water 600 ml', unit: '', qty: 5 });
+    expect(list.every((e) => !/[\u4e00-\u9fff]/.test(e.name))).toBe(true);
+    expect(m.DEFAULT_CATS.map((c) => c.name)).toContain('Water & food');
+    expect(m.PLACES[0].name).toBe('Car kit');
+    for (const p of m.PLACES) expect(m.placeList(p.id).every((e) => !/[\u4e00-\u9fff]/.test(e.name))).toBe(true);
+    expect(m.daysLabel(3, '2030-01-01')).toBe('3 days left');
+  });
+  it('still knows Chinese item names saved before', () => {
+    const m = load();
+    expect(m.catByName('瓶裝水 600ml')).toBe('food');
+    expect(m.expiresByName('手電筒')).toBe(false);
+    expect(m.expiresByName('Flashlight')).toBe(false);
   });
 });

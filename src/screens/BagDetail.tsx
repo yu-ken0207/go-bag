@@ -5,6 +5,7 @@ import { DragList, HEAD_H, ROW_H } from '../DragList';
 import { C } from '../theme';
 import { dropTarget, daysLeft, expiresByName, needsAttention, sections, type Bag, type Cat, type Category, type FlatRow, type Item } from '../logic';
 import { DaysTag, Group, NavBar, Row, Section, Tag, s } from '../ui';
+import { tr } from '../lang';
 
 /** One bag: items that need a date first, then the rest by name order of the checklist */
 export function BagDetail({
@@ -38,16 +39,16 @@ export function BagDetail({
   ]);
   const right = (i: Item) => {
     if (i.expiry) return <DaysTag days={daysLeft(i.expiry)} ym={i.expiry} />;
-    return expiresByName(i.name) ? <Tag kind="amb" text="填期限" /> : <Tag kind="gray" text="不會過期" />;
+    return expiresByName(i.name) ? <Tag kind="amb" text={tr('填期限', 'Add date')} /> : <Tag kind="gray" text={tr('不會過期', 'No expiry')} />;
   };
   return (
     <View style={{ flex: 1 }}>
-      <NavBar title={bag.name} onBack={onBack} action="新增" onAction={() => onAdd()} />
+      <NavBar title={bag.name} onBack={onBack} action={tr('新增', 'Add')} onAction={() => onAdd()} />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Section>{bag.items.length} 樣物資</Section>
+        <Section>{tr(`${bag.items.length} 樣物資`, `${bag.items.length} items`)}</Section>
         {groups.length === 0 ? (
           <Group>
-            <Row name="還沒有物資" meta="按右上角「新增」" last />
+            <Row name={tr('還沒有物資', 'No items yet')} meta={tr('按右上角「新增」', 'Tap Add at the top right')} last />
           </Group>
         ) : null}
         {rows.length ? (
@@ -78,7 +79,7 @@ export function BagDetail({
                     <Text style={{ fontSize: 17, fontWeight: '700' }}>{g.name}</Text>
                   </Pressable>
                   {shown ? (
-                    <Pressable accessibilityLabel={`在${g.name}新增`} onPress={() => onAdd(g.cat)} hitSlop={10}>
+                    <Pressable accessibilityLabel={tr(`在${g.name}新增`, `Add to ${g.name}`)} onPress={() => onAdd(g.cat)} hitSlop={10}>
                       <Text style={{ fontSize: 22, color: C.accent }}>＋</Text>
                     </Pressable>
                   ) : null}
@@ -96,7 +97,7 @@ export function BagDetail({
                     <Text style={s.name} numberOfLines={1}>
                       {i.name}
                     </Text>
-                    <Text style={s.meta} numberOfLines={1}>{`× ${i.qty} ${i.unit}`}</Text>
+                    <Text style={s.meta} numberOfLines={1}>{`× ${i.qty}${i.unit ? ` ${i.unit}` : ''}`}</Text>
                   </View>
                   {right(i)}
                 </>
@@ -105,9 +106,9 @@ export function BagDetail({
           />
         ) : null}
         <Group style={{ marginTop: 28 }}>
-          <Row name="刪除這個防災包" last onPress={onDelete} right={null} />
+          <Row name={tr('刪除這個防災包', 'Delete This Kit')} last onPress={onDelete} right={null} />
         </Group>
-        <Text style={[s.sec, { color: C.sub }]}>刪除後物資和照片都會一起刪除，無法復原</Text>
+        <Text style={[s.sec, { color: C.sub }]}>{tr('刪除後物資和照片都會一起刪除，無法復原', 'Its items and photos are deleted too. This can’t be undone.')}</Text>
       </ScrollView>
     </View>
   );

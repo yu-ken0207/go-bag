@@ -1,4 +1,5 @@
 /** Pure logic: data shapes, the built-in checklist, expiry and reminders. No React, no device APIs. */
+import { lang, tr } from './lang';
 
 /** A category id. Categories are the person's own (shared by all bags); "other" always exists and is last */
 export type Cat = string;
@@ -7,13 +8,13 @@ export const OTHER: Cat = 'other';
 
 /** Categories a new install starts with; the checklist below files its items under these ids */
 export const DEFAULT_CATS: Category[] = [
-  { id: 'food', name: '飲水食物' },
-  { id: 'power', name: '照明通訊' },
-  { id: 'medical', name: '醫療衛生' },
-  { id: 'clothes', name: '衣物保暖' },
-  { id: 'docs', name: '證件現金' },
-  { id: 'family', name: '特別需求' },
-  { id: OTHER, name: '其他' },
+  { id: 'food', name: tr('飲水食物', 'Water & food') },
+  { id: 'power', name: tr('照明通訊', 'Light & power') },
+  { id: 'medical', name: tr('醫療衛生', 'Health & hygiene') },
+  { id: 'clothes', name: tr('衣物保暖', 'Clothing & warmth') },
+  { id: 'docs', name: tr('證件現金', 'Documents & cash') },
+  { id: 'family', name: tr('特別需求', 'Special needs') },
+  { id: OTHER, name: tr('其他', 'Other') },
 ];
 
 export type Item = {
@@ -46,6 +47,8 @@ export function canAddBag(d: Data): boolean {
 
 type Entry = {
   name: string;
+  /** English name; units are left out in English */
+  en: string;
   cat: Cat;
   emoji: string;
   unit: string;
@@ -61,39 +64,42 @@ type Entry = {
  * (3 liters of water per person, food for 3 days, plus extras for babies, elders and pets). Quantities are a starting point.
  */
 export const CHECKLIST: Entry[] = [
-  { name: '瓶裝水 600ml', cat: 'food', emoji: '💧', unit: '瓶', perPerson: 5, expires: true },
-  { name: '乾糧（餅乾、罐頭）', cat: 'food', emoji: '🥫', unit: '份', perPerson: 3, expires: true },
-  { name: '手電筒', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
-  { name: '電池', cat: 'power', emoji: '🔋', unit: '顆', fixed: 4, expires: true },
-  { name: '收音機', cat: 'power', emoji: '📻', unit: '台', fixed: 1, expires: false },
-  { name: '行動電源', cat: 'power', emoji: '🔌', unit: '個', fixed: 1, expires: false },
-  { name: '急救包', cat: 'medical', emoji: '🩹', unit: '組', fixed: 1, expires: true },
-  { name: '哨子', cat: 'power', emoji: '📯', unit: '個', perPerson: 1, expires: false },
-  { name: '口罩', cat: 'medical', emoji: '😷', unit: '個', perPerson: 3, expires: true },
-  { name: '輕便雨衣', cat: 'clothes', emoji: '🧥', unit: '件', perPerson: 1, expires: false },
-  { name: '保暖衣物或毯子', cat: 'clothes', emoji: '🧣', unit: '件', perPerson: 1, expires: false },
-  { name: '衛生紙、濕紙巾', cat: 'medical', emoji: '🧻', unit: '包', fixed: 2, expires: true },
-  { name: '工作手套', cat: 'clothes', emoji: '🧤', unit: '雙', perPerson: 1, expires: false },
-  { name: '小額現金', cat: 'docs', emoji: '💵', unit: '份', fixed: 1, expires: false },
-  { name: '證件影本', cat: 'docs', emoji: '🪪', unit: '份', fixed: 1, expires: false },
-  { name: '奶粉', cat: 'family', emoji: '🍼', unit: '罐', fixed: 1, expires: true, when: 'baby' },
-  { name: '尿布', cat: 'family', emoji: '👶', unit: '片', fixed: 10, expires: false, when: 'baby' },
-  { name: '老花眼鏡', cat: 'family', emoji: '👓', unit: '副', fixed: 1, expires: false, when: 'elder' },
-  { name: '成人紙尿褲', cat: 'family', emoji: '🩲', unit: '片', fixed: 6, expires: false, when: 'elder' },
-  { name: '寵物飼料', cat: 'family', emoji: '🐾', unit: '包', fixed: 1, expires: true, when: 'pet' },
-  { name: '牽繩、外出籠', cat: 'family', emoji: '🐕', unit: '組', fixed: 1, expires: false, when: 'pet' },
-  { name: '常備藥（7 天份）', cat: 'family', emoji: '💊', unit: '份', fixed: 1, expires: true, when: 'chronic' },
-  { name: '藥單影本', cat: 'family', emoji: '📄', unit: '份', fixed: 1, expires: false, when: 'chronic' },
+  { name: '瓶裝水 600ml', en: 'Bottled water 600 ml', cat: 'food', emoji: '💧', unit: '瓶', perPerson: 5, expires: true },
+  { name: '乾糧（餅乾、罐頭）', en: 'Non-perishable food', cat: 'food', emoji: '🥫', unit: '份', perPerson: 3, expires: true },
+  { name: '手電筒', en: 'Flashlight', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
+  { name: '電池', en: 'Batteries', cat: 'power', emoji: '🔋', unit: '顆', fixed: 4, expires: true },
+  { name: '收音機', en: 'Radio', cat: 'power', emoji: '📻', unit: '台', fixed: 1, expires: false },
+  { name: '行動電源', en: 'Power bank', cat: 'power', emoji: '🔌', unit: '個', fixed: 1, expires: false },
+  { name: '急救包', en: 'First aid kit', cat: 'medical', emoji: '🩹', unit: '組', fixed: 1, expires: true },
+  { name: '哨子', en: 'Whistle', cat: 'power', emoji: '📯', unit: '個', perPerson: 1, expires: false },
+  { name: '口罩', en: 'Face masks', cat: 'medical', emoji: '😷', unit: '個', perPerson: 3, expires: true },
+  { name: '輕便雨衣', en: 'Rain poncho', cat: 'clothes', emoji: '🧥', unit: '件', perPerson: 1, expires: false },
+  { name: '保暖衣物或毯子', en: 'Warm clothes or blanket', cat: 'clothes', emoji: '🧣', unit: '件', perPerson: 1, expires: false },
+  { name: '衛生紙、濕紙巾', en: 'Tissues & wet wipes', cat: 'medical', emoji: '🧻', unit: '包', fixed: 2, expires: true },
+  { name: '工作手套', en: 'Work gloves', cat: 'clothes', emoji: '🧤', unit: '雙', perPerson: 1, expires: false },
+  { name: '小額現金', en: 'Small cash', cat: 'docs', emoji: '💵', unit: '份', fixed: 1, expires: false },
+  { name: '證件影本', en: 'ID copies', cat: 'docs', emoji: '🪪', unit: '份', fixed: 1, expires: false },
+  { name: '奶粉', en: 'Baby formula', cat: 'family', emoji: '🍼', unit: '罐', fixed: 1, expires: true, when: 'baby' },
+  { name: '尿布', en: 'Diapers', cat: 'family', emoji: '👶', unit: '片', fixed: 10, expires: false, when: 'baby' },
+  { name: '老花眼鏡', en: 'Reading glasses', cat: 'family', emoji: '👓', unit: '副', fixed: 1, expires: false, when: 'elder' },
+  { name: '成人紙尿褲', en: 'Adult diapers', cat: 'family', emoji: '🩲', unit: '片', fixed: 6, expires: false, when: 'elder' },
+  { name: '寵物飼料', en: 'Pet food', cat: 'family', emoji: '🐾', unit: '包', fixed: 1, expires: true, when: 'pet' },
+  { name: '牽繩、外出籠', en: 'Leash & carrier', cat: 'family', emoji: '🐕', unit: '組', fixed: 1, expires: false, when: 'pet' },
+  { name: '常備藥（7 天份）', en: 'Regular medicine (7 days)', cat: 'family', emoji: '💊', unit: '份', fixed: 1, expires: true, when: 'chronic' },
+  { name: '藥單影本', en: 'Prescription copies', cat: 'family', emoji: '📄', unit: '份', fixed: 1, expires: false, when: 'chronic' },
 ];
+
+const nameOf = (e: Entry) => (lang === 'zh' ? e.name : e.en);
+const unitOf = (e: Entry) => (lang === 'zh' ? e.unit : '');
 
 /** Entries that apply to this family, with quantities worked out */
 export function checklistFor(f: Family): { name: string; cat: Cat; emoji: string; unit: string; qty: number; expires: boolean }[] {
   const people = Math.max(1, f.adults + f.kids);
   return CHECKLIST.filter((e) => !e.when || f[e.when]).map((e) => ({
-    name: e.name,
+    name: nameOf(e),
     cat: e.cat,
     emoji: e.emoji,
-    unit: e.unit,
+    unit: unitOf(e),
     qty: e.perPerson ? e.perPerson * people : (e.fixed ?? 1),
     expires: e.expires,
   }));
@@ -104,43 +110,43 @@ export function checklistFor(f: Family): { name: string; cat: Cat; emoji: string
 export type PlaceId = 'car' | 'office' | 'parents';
 export type Place = { id: PlaceId; name: string; short: string; emoji: string; label: string };
 export const PLACES: Place[] = [
-  { id: 'car', name: '車上的防災包', short: '車上', emoji: '🚗', label: '車用' },
-  { id: 'office', name: '公司的防災包', short: '公司', emoji: '🏢', label: '辦公室' },
-  { id: 'parents', name: '爸媽家的防災包', short: '爸媽家', emoji: '👵', label: '長輩' },
+  { id: 'car', name: tr('車上的防災包', 'Car kit'), short: tr('車上', 'In the car'), emoji: '🚗', label: tr('車用', 'Car') },
+  { id: 'office', name: tr('公司的防災包', 'Work kit'), short: tr('公司', 'At work'), emoji: '🏢', label: tr('辦公室', 'Office') },
+  { id: 'parents', name: tr('爸媽家的防災包', "Parents' kit"), short: tr('爸媽家', "At my parents'"), emoji: '👵', label: tr('長輩', 'Older adults') },
 ];
 
 /** Suggested lists (not the National Fire Agency's, which covers the home bag only) */
 const CAR_LIST: Entry[] = [
-  { name: '三角警示牌', cat: 'power', emoji: '⚠️', unit: '個', fixed: 1, expires: false },
-  { name: '反光背心', cat: 'clothes', emoji: '🦺', unit: '件', fixed: 1, expires: false },
-  { name: '救車線', cat: 'power', emoji: '🔌', unit: '組', fixed: 1, expires: false },
-  { name: '手電筒', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
-  { name: '車充或行動電源', cat: 'power', emoji: '🔋', unit: '個', fixed: 1, expires: false },
-  { name: '瓶裝水 600ml', cat: 'food', emoji: '💧', unit: '瓶', fixed: 4, expires: true },
-  { name: '乾糧（餅乾、罐頭）', cat: 'food', emoji: '🥫', unit: '份', fixed: 4, expires: true },
-  { name: '保暖毯', cat: 'clothes', emoji: '🧣', unit: '件', fixed: 1, expires: false },
-  { name: '輕便雨衣', cat: 'clothes', emoji: '🧥', unit: '件', fixed: 2, expires: false },
-  { name: '急救包', cat: 'medical', emoji: '🩹', unit: '組', fixed: 1, expires: true },
-  { name: '擊破器（破窗、割安全帶）', cat: 'power', emoji: '🔨', unit: '個', fixed: 1, expires: false },
-  { name: '衛生紙', cat: 'medical', emoji: '🧻', unit: '包', fixed: 1, expires: false },
+  { name: '三角警示牌', en: 'Warning triangle', cat: 'power', emoji: '⚠️', unit: '個', fixed: 1, expires: false },
+  { name: '反光背心', en: 'Reflective vest', cat: 'clothes', emoji: '🦺', unit: '件', fixed: 1, expires: false },
+  { name: '救車線', en: 'Jumper cables', cat: 'power', emoji: '🔌', unit: '組', fixed: 1, expires: false },
+  { name: '手電筒', en: 'Flashlight', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
+  { name: '車充或行動電源', en: 'Car charger or power bank', cat: 'power', emoji: '🔋', unit: '個', fixed: 1, expires: false },
+  { name: '瓶裝水 600ml', en: 'Bottled water 600 ml', cat: 'food', emoji: '💧', unit: '瓶', fixed: 4, expires: true },
+  { name: '乾糧（餅乾、罐頭）', en: 'Non-perishable food', cat: 'food', emoji: '🥫', unit: '份', fixed: 4, expires: true },
+  { name: '保暖毯', en: 'Emergency blanket', cat: 'clothes', emoji: '🧣', unit: '件', fixed: 1, expires: false },
+  { name: '輕便雨衣', en: 'Rain poncho', cat: 'clothes', emoji: '🧥', unit: '件', fixed: 2, expires: false },
+  { name: '急救包', en: 'First aid kit', cat: 'medical', emoji: '🩹', unit: '組', fixed: 1, expires: true },
+  { name: '擊破器（破窗、割安全帶）', en: 'Window breaker & belt cutter', cat: 'power', emoji: '🔨', unit: '個', fixed: 1, expires: false },
+  { name: '衛生紙', en: 'Tissues', cat: 'medical', emoji: '🧻', unit: '包', fixed: 1, expires: false },
 ];
 const OFFICE_LIST: Entry[] = [
-  { name: '平底鞋或運動鞋', cat: 'clothes', emoji: '👟', unit: '雙', fixed: 1, expires: false },
-  { name: '瓶裝水 600ml', cat: 'food', emoji: '💧', unit: '瓶', fixed: 3, expires: true },
-  { name: '乾糧（餅乾、罐頭）', cat: 'food', emoji: '🥫', unit: '份', fixed: 2, expires: true },
-  { name: '手電筒', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
-  { name: '口罩', cat: 'medical', emoji: '😷', unit: '個', fixed: 3, expires: true },
-  { name: '個人常備藥', cat: 'medical', emoji: '💊', unit: '份', fixed: 1, expires: true },
-  { name: '行動電源', cat: 'power', emoji: '🔌', unit: '個', fixed: 1, expires: false },
-  { name: '哨子', cat: 'power', emoji: '📯', unit: '個', fixed: 1, expires: false },
-  { name: '輕便雨衣或薄外套', cat: 'clothes', emoji: '🧥', unit: '件', fixed: 1, expires: false },
-  { name: '證件影本', cat: 'docs', emoji: '🪪', unit: '份', fixed: 1, expires: false },
+  { name: '平底鞋或運動鞋', en: 'Flat shoes or sneakers', cat: 'clothes', emoji: '👟', unit: '雙', fixed: 1, expires: false },
+  { name: '瓶裝水 600ml', en: 'Bottled water 600 ml', cat: 'food', emoji: '💧', unit: '瓶', fixed: 3, expires: true },
+  { name: '乾糧（餅乾、罐頭）', en: 'Non-perishable food', cat: 'food', emoji: '🥫', unit: '份', fixed: 2, expires: true },
+  { name: '手電筒', en: 'Flashlight', cat: 'power', emoji: '🔦', unit: '支', fixed: 1, expires: false },
+  { name: '口罩', en: 'Face masks', cat: 'medical', emoji: '😷', unit: '個', fixed: 3, expires: true },
+  { name: '個人常備藥', en: 'Personal medicine', cat: 'medical', emoji: '💊', unit: '份', fixed: 1, expires: true },
+  { name: '行動電源', en: 'Power bank', cat: 'power', emoji: '🔌', unit: '個', fixed: 1, expires: false },
+  { name: '哨子', en: 'Whistle', cat: 'power', emoji: '📯', unit: '個', fixed: 1, expires: false },
+  { name: '輕便雨衣或薄外套', en: 'Rain poncho or light jacket', cat: 'clothes', emoji: '🧥', unit: '件', fixed: 1, expires: false },
+  { name: '證件影本', en: 'ID copies', cat: 'docs', emoji: '🪪', unit: '份', fixed: 1, expires: false },
 ];
 const PARENTS: Family = { adults: 2, kids: 0, baby: false, elder: true, pet: false, chronic: true };
 
 export function placeList(id: PlaceId): { name: string; cat: Cat; emoji: string; unit: string; qty: number; expires: boolean }[] {
   if (id === 'parents') return checklistFor(PARENTS);
-  return (id === 'car' ? CAR_LIST : OFFICE_LIST).map((e) => ({ name: e.name, cat: e.cat, emoji: e.emoji, unit: e.unit, qty: e.fixed ?? 1, expires: e.expires }));
+  return (id === 'car' ? CAR_LIST : OFFICE_LIST).map((e) => ({ name: nameOf(e), cat: e.cat, emoji: e.emoji, unit: unitOf(e), qty: e.fixed ?? 1, expires: e.expires }));
 }
 
 export function makePlaceBag(id: string, place: Place, newId: () => string, cats: Category[]): Bag {
@@ -219,9 +225,9 @@ export function soonInBag(bag: Bag, now = new Date()): number {
 
 /** Text for the days-left tag */
 export function daysLabel(days: number, ym: string): string {
-  if (days < 0) return '已過期';
-  if (days === 0) return '今天到期';
-  if (days <= SOON_DAYS) return `剩 ${days} 天`;
+  if (days < 0) return tr('已過期', 'Expired');
+  if (days === 0) return tr('今天到期', 'Expires today');
+  if (days <= SOON_DAYS) return tr(`剩 ${days} 天`, `${days} days left`);
   const [y, m, d] = ym.split('-');
   return `${y}/${Number(m)}/${Number(d)}`;
 }
@@ -246,8 +252,8 @@ export function expiryReminders(d: Data, now = new Date()): Reminder[] {
         out.push({
           id: `${item.id}-${before}`,
           at,
-          title: `${item.name}再 ${before} 天過期`,
-          body: `${bag.name}・先拿出來吃掉或用掉，再補新的`,
+          title: tr(`${item.name}再 ${before} 天過期`, `${item.name} expires in ${before} days`),
+          body: tr(`${bag.name}・先拿出來吃掉或用掉，再補新的`, `${bag.name} · Use it up, then buy a replacement`),
         });
       }
     }
@@ -323,7 +329,7 @@ export function parseData(text: string | null): Data {
       ? v.cats.filter((c: any) => c && typeof c.id === 'string' && typeof c.name === 'string' && c.id !== OTHER).map((c: any) => ({ id: c.id, name: c.name }))
       : DEFAULT_CATS.filter((c) => c.id !== OTHER);
     const otherName = Array.isArray(v.cats) ? v.cats.find((c: any) => c && c.id === OTHER)?.name : undefined;
-    const cats = [...saved, { id: OTHER, name: typeof otherName === 'string' ? otherName : '其他' }];
+    const cats = [...saved, { id: OTHER, name: typeof otherName === 'string' ? otherName : tr('其他', 'Other') }];
     // An item pointing at a category that no longer exists goes to "other"
     const known = new Set(cats.map((c) => c.id));
     for (const b of bags) for (const i of b.items) if (!known.has(i.cat)) i.cat = OTHER;
@@ -335,7 +341,7 @@ export function parseData(text: string | null): Data {
 
 /** Whether a catalog item (by name) is one that expires; custom items are treated as expiring */
 export function expiresByName(name: string): boolean {
-  const e = CHECKLIST.find((x) => x.name === name);
+  const e = CHECKLIST.find((x) => x.name === name || x.en === name);
   return e ? e.expires : true;
 }
 
@@ -352,7 +358,7 @@ export const ICONS = [
 
 /** Category of a checklist item by name; anything else is "other" */
 export function catByName(name: string): Cat {
-  return CHECKLIST.find((x) => x.name === name)?.cat ?? OTHER;
+  return CHECKLIST.find((x) => x.name === name || x.en === name)?.cat ?? OTHER;
 }
 
 export type Section = { cat: Cat; name: string; items: Item[] };

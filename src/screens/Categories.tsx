@@ -3,6 +3,7 @@ import { C } from '../theme';
 import { countInCat, OTHER, type Data, type FlatRow } from '../logic';
 import { DragList, ROW_H } from '../DragList';
 import { Group, NavBar, Row, Section, s } from '../ui';
+import { tr } from '../lang';
 
 /** Settings > categories: add, rename (tap), delete (swipe left), reorder (long-press drag). "Other" stays last */
 export function Categories({
@@ -26,9 +27,9 @@ export function Categories({
   const name = new Map(data.cats.map((c) => [c.id, c.name]));
   return (
     <View style={{ flex: 1 }}>
-      <NavBar title="類別" onBack={onBack} action="新增" onAction={onAdd} />
+      <NavBar title={tr('類別', 'Categories')} onBack={onBack} action={tr('新增', 'Add')} onAction={onAdd} />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
-        <Section>所有防災包共用</Section>
+        <Section>{tr('所有防災包共用', 'Shared by all kits')}</Section>
         {rows.length ? (
           <DragList
             rows={rows}
@@ -41,13 +42,13 @@ export function Categories({
                 <Text style={[s.name, { flex: 1 }]} numberOfLines={1}>
                   {name.get(k)}
                 </Text>
-                <Text style={{ color: C.sub, fontSize: 15 }}>{countInCat(data, k)} 樣</Text>
+                <Text style={{ color: C.sub, fontSize: 15 }}>{tr(`${countInCat(data, k)} 樣`, String(countInCat(data, k)))}</Text>
               </>
             )}
           />
         ) : null}
         <Group style={{ marginTop: 20 }}>
-          <Row name={other.name} meta="固定在最後；刪除類別時，裡面的物資會移到這裡" right={<Text style={{ color: C.sub, fontSize: 15 }}>{countInCat(data, OTHER)} 樣</Text>} last onPress={() => onEdit(OTHER)} />
+          <Row name={other.name} meta={tr('固定在最後；刪除類別時，裡面的物資會移到這裡', 'Always last. Items from deleted categories move here.')} right={<Text style={{ color: C.sub, fontSize: 15 }}>{tr(`${countInCat(data, OTHER)} 樣`, String(countInCat(data, OTHER)))}</Text>} last onPress={() => onEdit(OTHER)} />
         </Group>
       </ScrollView>
     </View>
