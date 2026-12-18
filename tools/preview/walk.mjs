@@ -6,13 +6,15 @@ import { chromium } from 'playwright-core';
 const out = new URL('./out/', import.meta.url).pathname;
 mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome' });
-const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+const p = await b.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: process.env.LOCALE || 'zh-TW' });
 const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type()==='error' && errs.push(m.text()));
 p.on('dialog', d => d.accept());
 // Every request that leaves this machine: the app promises it never talks to the network
 const outside = [];
 p.on('request', (r) => { const h = new URL(r.url()).hostname; if (!['localhost', '127.0.0.1'].includes(h) && !r.url().startsWith('data:') && !r.url().startsWith('blob:')) outside.push(r.url()); });
 await p.goto(process.env.URL || 'http://localhost:8099'); await p.waitForTimeout(4000);
+// Intro: three pages, then the household page
+for (const k of [1, 2, 3]) { await p.screenshot({ path: out + `0-intro-${k}.png` }); await p.getByText(k < 3 ? '下一步' : '開始', { exact: true }).click(); await p.waitForTimeout(700); }
 await p.screenshot({ path: out + '1-onboarding.png' });
 await p.getByLabel('增加').nth(1).click();
 await p.getByRole('switch', { name: '寵物' }).click();
